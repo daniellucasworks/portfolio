@@ -324,12 +324,7 @@ window.CONTENT = {
       "id": "gerahmte-03",
       "cat": "gerahmte",
       "file": "gerahmte-03.webp",
-      "images": [
-        "gerahmte-03-2.webp",
-        "gerahmte-03-3.webp",
-        "gerahmte-03-4.webp",
-        "gerahmte-03-5.webp"
-      ],
+      "images": [],
       "title": {
         "de": "SSJ3 Goku Rosé",
         "fr": "SSJ3 Goku Rosé",
