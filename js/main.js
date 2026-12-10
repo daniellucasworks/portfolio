@@ -677,6 +677,22 @@
         c.appendChild(s);
       }
       var bq = document.createElement('blockquote'); bq.textContent = pick(q.text); c.appendChild(bq);
+      // Fotos zur Bewertung: antippen = Grossansicht
+      var imgs = (q.images || []).map(function (f) { return 'images/' + f; });
+      if (imgs.length) {
+        var qw = { id: '__quote', cat: 'quote', isQuote: true, quote: q, inquiry: false, url: imgs[0], images: imgs };
+        qw.extrasPromise = Promise.resolve(imgs);
+        var row = document.createElement('div'); row.className = 'quote-photos';
+        imgs.forEach(function (u, i) {
+          var b = document.createElement('button'); b.type = 'button';
+          b.setAttribute('aria-label', t('testimonials.photo').replace('{n}', i + 1));
+          var im = document.createElement('img'); im.src = u; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
+          b.appendChild(im);
+          b.addEventListener('click', function () { openLightbox(qw, i); });
+          row.appendChild(b);
+        });
+        c.appendChild(row);
+      }
       var cap = document.createElement('figcaption');
       var name = document.createElement('strong'); name.textContent = q.name || ''; cap.appendChild(name);
       var proj = pick(q.project);
@@ -701,9 +717,9 @@
   }
 
   function fillLightbox(w) {
-    var title = w.isManga ? t('manga.title') : captionFor(w);
-    var desc = w.isManga ? '' : descriptionFor(w);
-    var cat = w.isManga ? t('nav.manga') : catLabel(w.cat);
+    var title = w.isManga ? t('manga.title') : w.isQuote ? (w.quote.name || '') : captionFor(w);
+    var desc = w.isManga ? '' : w.isQuote ? pick(w.quote.text) : descriptionFor(w);
+    var cat = w.isManga ? t('nav.manga') : w.isQuote ? t('testimonials.eyebrow') : catLabel(w.cat);
     // Mit Titel: Kategorie klein darüber. Ohne Titel: die Kategorie ist der Titel.
     document.getElementById('lb-cat').textContent = title ? cat : '';
     document.getElementById('lb-cat').hidden = !title;

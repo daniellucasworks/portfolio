@@ -433,3 +433,6 @@ html.lb-open, html.lb-open body { overflow: hidden; }           /* Seite dahinte
 .manga-open img { transition: transform .3s; }
 .manga-open:hover img { transform: scale(1.03); }
 @media (prefers-reduced-motion: reduce) { .manga-open img { transition: none; } }
+.quote-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.quote-photos button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; width: 84px; aspect-ratio: 1; }
+.quote-photos img { width: 100%; height: 100%; object-fit: cover; }

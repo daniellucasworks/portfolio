@@ -139,6 +139,9 @@
     var sl = content.slots || {};
     ['hero', 'about'].forEach(function (k) { if (sl[k]) st.existing['images/' + sl[k]] = true; });
     (sl.manga || []).forEach(function (f) { st.existing['images/' + f] = true; });
+    (content.testimonials || []).forEach(function (q) {
+      (q.images || []).forEach(function (f) { st.existing['images/' + f] = true; });
+    });
     (content.works || []).forEach(function (w) {
       st.existing['images/portfolio/' + w.file] = true;
       (w.images || []).forEach(function (f) { st.existing['images/portfolio/' + f] = true; });
@@ -601,6 +604,7 @@
           ' ' + stars(q.stars) + (lget(q.project, 'de') ? ' · ' + lget(q.project, 'de') : '')
         ]),
         el('p', { class: 'a-desc', text: (lget(q.text, 'de') || '').slice(0, 140) + ((lget(q.text, 'de') || '').length > 140 ? '…' : '') }),
+        (q.images || []).length ? el('div', { class: 'a-thumbs' }, q.images.map(function (f) { return el('img', { src: thumbUrl('images/' + f), alt: '', loading: 'lazy' }); })) : null,
         el('div', { class: 'a-row' }, [
           el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Bearbeiten', onclick: function () { openTestimonialEditor(idx); } }),
           el('button', { type: 'button', class: 'btn btn-outline btn-small', 'aria-label': 'nach oben', text: '↑', onclick: function () { move(list, idx, -1); } }),
@@ -635,7 +639,9 @@
 
   function openTestimonialEditor(idx) {
     var isNew = idx < 0;
-    var q = isNew ? { name: '', project: emptyL(), stars: 5, text: emptyL(), consent: false, visible: true } : st.content.testimonials[idx];
+    var q = isNew ? { name: '', project: emptyL(), stars: 5, text: emptyL(), consent: false, visible: true, images: [] } : st.content.testimonials[idx];
+    var photos = (q.images || []).map(function (f) { return { file: f, blob: null, url: thumbUrl('images/' + f) }; });
+    var oldPhotos = (q.images || []).slice();
     openEditor(function (d) {
       d.appendChild(el('h2', { text: isNew ? 'Neue Kundenstimme' : 'Kundenstimme bearbeiten' }));
       var name = el('input', { type: 'text', id: 't-name', placeholder: 'z. B. Mara A. oder nur Vorname' });
@@ -651,6 +657,11 @@
       var fText = langField('Was hat der Kunde gesagt?', q.text, { multiline: true, hint: 'Original-Worte des Kunden, nicht umschreiben. Kürzen nur mit seinem OK.' });
       d.appendChild(fProj.root); d.appendChild(fText.root);
       d.appendChild(translateBar([fProj, fText]));
+      d.appendChild(el('div', { class: 'a-section' }, [
+        el('h3', { text: 'Fotos (optional, bis 3)' }),
+        el('p', { class: 'a-hint', text: 'Zum Beispiel das Foto, das der Kunde vom Werk bei sich zu Hause geschickt hat. Besucher tippen darauf und sehen es gross. Wird automatisch in WebP umgewandelt. Nur Fotos, die du zeigen darfst.' }),
+        imageList(photos, { max: 3, multi: true, label: 'Foto' })
+      ]));
       var consent = el('input', { type: 'checkbox', id: 't-consent' }); consent.checked = q.consent === true;
       var vis = el('input', { type: 'checkbox', id: 't-vis' }); vis.checked = q.visible !== false;
       d.appendChild(el('div', { class: 'a-section' }, [
@@ -660,6 +671,7 @@
       var actions = el('div', { class: 'a-actions' });
       if (!isNew) actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Stimme löschen', onclick: function () {
         if (!confirm('Diese Kundenstimme wirklich löschen?')) return;
+        oldPhotos.forEach(function (f) { queueDelete('images/' + f); });
         st.content.testimonials.splice(idx, 1); setDirty(true); render(); closeEditor();
       } }));
       actions.appendChild(el('span', { style: 'flex:1' }));
@@ -669,8 +681,15 @@
           if (!name.value.trim()) throw new Error('Bitte einen Namen eintragen.');
           var txt = fText.getAll();
           if (!txt.de) throw new Error('Bitte den Text auf Deutsch eintragen.');
+          var base = 'testimonials/' + (slugify(name.value) || 'kunde') + '-' + Date.now().toString(36);
+          photos.forEach(function (im, i) {
+            if (!im.file) im.file = base + '-' + (i + 1) + '.webp';
+            if (im.blob) { queueFile('images/' + im.file, im.blob); st.urls['images/' + im.file] = im.url; }
+          });
+          var keep = {}; photos.forEach(function (im) { keep[im.file] = true; });
+          oldPhotos.forEach(function (f) { if (!keep[f]) queueDelete('images/' + f); });
           var obj = { name: name.value.trim(), project: fProj.getAll(), stars: parseInt(starSel.value, 10), text: txt,
-                      consent: consent.checked, visible: vis.checked };
+                      consent: consent.checked, visible: vis.checked, images: photos.map(function (im) { return im.file; }) };
           if (isNew) st.content.testimonials.push(obj); else st.content.testimonials[idx] = obj;
           setDirty(true); render(); closeEditor();
           toast(consent.checked ? 'Übernommen. Mit „Veröffentlichen“ geht es online.' : 'Gespeichert, aber ohne Zustimmung erscheint die Stimme nicht auf der Seite.', 'ok');
