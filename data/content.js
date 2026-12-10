@@ -472,7 +472,13 @@ window.CONTENT = {
         "en": "Delivery time & revisions by arrangement"
       },
       "inquiry": true,
-      "style": ""
+      "style": "",
+      "formHint": {
+        "de": "Wer soll es sein: du selbst, jemand anderes oder ein Charakter? Beschreib kurz Aussehen und Stimmung, oder füg unten einen Bildlink ein.",
+        "fr": "Qui doit-ce être : toi, quelqu’un d’autre ou un personnage ? Décris brièvement l’apparence et l’ambiance, ou ajoute un lien vers une image ci-dessous.",
+        "en": "Who should it be: you, someone else or a character? Briefly describe the look and mood, or add an image link below."
+      },
+      "formats": false
     },
     {
       "title": {
@@ -496,7 +502,13 @@ window.CONTENT = {
         "en": "Delivery time & revisions by arrangement"
       },
       "inquiry": true,
-      "style": ""
+      "style": "",
+      "formHint": {
+        "de": "Welcher Charakter oder welches Motiv? Für wen ist das Poster (z. B. ein Geschenk)? Hast du Wünsche zu Pose, Hintergrund oder Farben?",
+        "fr": "Quel personnage ou quel motif ? Pour qui est l’affiche (p. ex. un cadeau) ? As-tu des envies de pose, de fond ou de couleurs ?",
+        "en": "Which character or motif? Who is the poster for (e.g. a gift)? Any wishes for pose, background or colours?"
+      },
+      "formats": true
     },
     {
       "title": {
@@ -520,7 +532,13 @@ window.CONTENT = {
         "en": "Delivery time & revisions by arrangement"
       },
       "inquiry": true,
-      "style": ""
+      "style": "",
+      "formHint": {
+        "de": "Was machst du (Betrieb, Projekt)? Was brauchst du: Logo, Visitenkarte, E-Mail-Signatur …? Gibt es schon Farben oder ein Logo?",
+        "fr": "Que fais-tu (entreprise, projet) ? De quoi as-tu besoin : logo, carte de visite, signature e-mail … ? As-tu déjà des couleurs ou un logo ?",
+        "en": "What do you do (business, project)? What do you need: logo, business card, email signature …? Do you already have colours or a logo?"
+      },
+      "formats": false
     },
     {
       "title": {

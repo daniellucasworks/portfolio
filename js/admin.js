@@ -169,6 +169,8 @@
     st.content.works = st.content.works || [];
     st.content.services = st.content.services || [];
     st.content.texts = st.content.texts || {};
+    st.content.testimonials = st.content.testimonials || [];
+    st.content.extras = st.content.extras || {};
     if (!st.content.slots) st.content.slots = await detectSlots();
     st.orig = clone(st.content);
     registerExisting(st.content);
@@ -338,7 +340,8 @@
   function render() {
     document.querySelectorAll('.a-tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === st.tab)); });
     var p = $('panel'); p.textContent = '';
-    if (st.tab === 'portfolio') renderPortfolio(p); else if (st.tab === 'services') renderServices(p); else renderPage(p);
+    if (st.tab === 'portfolio') renderPortfolio(p); else if (st.tab === 'services') renderServices(p);
+    else if (st.tab === 'extras') renderExtras(p); else renderPage(p);
   }
 
   function thumbUrl(path) { return st.urls[path] || path; }
@@ -563,6 +566,120 @@
     p.appendChild(wrap);
   }
 
+  /* ------------------------------ Tab "Stimmen & Support" ------------------------------
+     Kundenstimmen (mit Zustimmung des Kunden), Google-Links, Wunschliste und Spenden-Link.
+     Leere Felder = auf der Seite nichts davon zu sehen. */
+  var TESTI_HEAD = { id: 'testimonials', title: 'Kundenstimmen – Überschrift', note: 'Kleine Zeile und Überschrift über den Stimmen',
+    fields: [['testimonials.eyebrow', 'Kleine Zeile über dem Titel'], ['testimonials.title', 'Überschrift'],
+             ['testimonials.all', 'Text Knopf „Alle Bewertungen“'], ['testimonials.write', 'Text Knopf „Bewertung schreiben“']] };
+  var SUPPORT_SEC = { id: 'support', title: 'Support me – Texte', note: 'Der kleine Bereich über dem Footer',
+    fields: [['support.title', 'Überschrift'], ['support.text', 'Text', 'multi'],
+             ['support.wishlist', 'Text Knopf Wunschliste'], ['support.donate', 'Text Knopf Spenden']] };
+  var EXTRA_LINKS = [
+    ['googleReviewsUrl', 'Google: Link zu allen Bewertungen', 'Dein Google-Profil (z. B. Link aus Google Maps). Gefüllt = Knopf „Alle Bewertungen auf Google“.'],
+    ['googleWriteUrl', 'Google: Link „Bewertung schreiben“', 'Den Kurzlink aus „Bewertungen anfordern“ in deinem Google-Unternehmensprofil.'],
+    ['wishlistUrl', 'Amazon-Wunschliste', 'Link zu „Support DANIEL LUCAS WORKS“. Gefüllt = Bereich „Unterstütze mich“ erscheint.'],
+    ['donateUrl', 'Spenden-Link (optional)', 'z. B. Ko-fi oder PayPal.me. Erst eintragen, wenn steuerlich geklärt ist, wie Spenden zählen.']
+  ];
+  function stars(n) { n = Math.max(0, Math.min(5, parseInt(n, 10) || 0)); return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+
+  function renderExtras(p) {
+    var list = st.content.testimonials;
+    p.appendChild(el('h2', { text: 'Kundenstimmen' }));
+    p.appendChild(el('p', { class: 'a-note', text: 'Nur Stimmen mit Zustimmung des Kunden erscheinen auf der Seite. Ohne Stimmen (und ohne Google-Link) bleibt der Bereich unsichtbar.' }));
+    p.appendChild(el('div', { class: 'a-toolbar' }, [
+      el('button', { type: 'button', class: 'btn btn-primary', text: '+ Neue Kundenstimme', onclick: function () { openTestimonialEditor(-1); } }),
+      el('button', { type: 'button', class: 'btn btn-outline', text: 'Überschrift ändern', onclick: function () { openSectionEditor(TESTI_HEAD); } })
+    ]));
+    var wrap = el('div', { class: 'a-grid' });
+    list.forEach(function (q, idx) {
+      var live = q.visible !== false && q.consent === true;
+      wrap.appendChild(el('div', { class: 'a-card' }, [
+        el('h3', { text: q.name || '(ohne Name)' }),
+        el('p', { class: 'a-meta' }, [
+          el('span', { class: 'a-badge', text: live ? 'sichtbar' : (q.consent === true ? 'ausgeblendet' : 'ohne Zustimmung') }),
+          ' ' + stars(q.stars) + (lget(q.project, 'de') ? ' · ' + lget(q.project, 'de') : '')
+        ]),
+        el('p', { class: 'a-desc', text: (lget(q.text, 'de') || '').slice(0, 140) + ((lget(q.text, 'de') || '').length > 140 ? '…' : '') }),
+        el('div', { class: 'a-row' }, [
+          el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Bearbeiten', onclick: function () { openTestimonialEditor(idx); } }),
+          el('button', { type: 'button', class: 'btn btn-outline btn-small', 'aria-label': 'nach oben', text: '↑', onclick: function () { move(list, idx, -1); } }),
+          el('button', { type: 'button', class: 'btn btn-outline btn-small', 'aria-label': 'nach unten', text: '↓', onclick: function () { move(list, idx, 1); } })
+        ])
+      ]));
+    });
+    if (!list.length) p.appendChild(el('p', { class: 'a-hint', text: 'Noch keine Kundenstimmen.' }));
+    p.appendChild(wrap);
+
+    p.appendChild(el('h2', { text: 'Links: Google und Support' }));
+    var ex = st.content.extras;
+    var box = el('div', { class: 'a-section' });
+    EXTRA_LINKS.forEach(function (f) {
+      var inp = el('input', { type: 'url', id: 'x-' + f[0], placeholder: 'https://…' });
+      inp.value = ex[f[0]] || '';
+      inp.addEventListener('change', function () {
+        var v = inp.value.trim();
+        if (v && !isHttp(v)) { toast('Bitte eine vollständige Adresse mit https:// eintragen.', 'err'); inp.value = ex[f[0]] || ''; return; }
+        if ((ex[f[0]] || '') === v) return;
+        if (v) ex[f[0]] = v; else delete ex[f[0]];
+        setDirty(true);
+        toast('Übernommen. Mit „Veröffentlichen“ geht es online.', 'ok');
+      });
+      box.appendChild(el('div', { class: 'a-field' }, [el('label', { for: 'x-' + f[0], text: f[1] }), inp, el('p', { class: 'a-hint', text: f[2] })]));
+    });
+    box.appendChild(el('div', { class: 'a-row' }, [
+      el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Support-Texte bearbeiten', onclick: function () { openSectionEditor(SUPPORT_SEC); } })
+    ]));
+    p.appendChild(box);
+  }
+
+  function openTestimonialEditor(idx) {
+    var isNew = idx < 0;
+    var q = isNew ? { name: '', project: emptyL(), stars: 5, text: emptyL(), consent: false, visible: true } : st.content.testimonials[idx];
+    openEditor(function (d) {
+      d.appendChild(el('h2', { text: isNew ? 'Neue Kundenstimme' : 'Kundenstimme bearbeiten' }));
+      var name = el('input', { type: 'text', id: 't-name', placeholder: 'z. B. Mara A. oder nur Vorname' });
+      name.value = q.name || '';
+      d.appendChild(el('label', { for: 't-name', text: 'Name (so, wie der Kunde es erlaubt hat)' }));
+      d.appendChild(name);
+      var starSel = el('select', { id: 't-stars' });
+      [5, 4, 3, 2, 1].forEach(function (n) { starSel.appendChild(el('option', { value: String(n), text: stars(n) + '  (' + n + ')' })); });
+      starSel.value = String(q.stars || 5);
+      d.appendChild(el('label', { for: 't-stars', text: 'Sterne' }));
+      d.appendChild(starSel);
+      var fProj = langField('Projekt (optional)', q.project, { hint: 'z. B. „Visitenkarte“, „A3-Poster“' });
+      var fText = langField('Was hat der Kunde gesagt?', q.text, { multiline: true, hint: 'Original-Worte des Kunden, nicht umschreiben. Kürzen nur mit seinem OK.' });
+      d.appendChild(fProj.root); d.appendChild(fText.root);
+      d.appendChild(translateBar([fProj, fText]));
+      var consent = el('input', { type: 'checkbox', id: 't-consent' }); consent.checked = q.consent === true;
+      var vis = el('input', { type: 'checkbox', id: 't-vis' }); vis.checked = q.visible !== false;
+      d.appendChild(el('div', { class: 'a-section' }, [
+        el('label', { class: 'check', for: 't-consent' }, [consent, 'Der Kunde hat zugestimmt, dass ich das veröffentliche (am besten schriftlich)']),
+        el('label', { class: 'check', for: 't-vis' }, [vis, 'Auf der Seite zeigen'])
+      ]));
+      var actions = el('div', { class: 'a-actions' });
+      if (!isNew) actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Stimme löschen', onclick: function () {
+        if (!confirm('Diese Kundenstimme wirklich löschen?')) return;
+        st.content.testimonials.splice(idx, 1); setDirty(true); render(); closeEditor();
+      } }));
+      actions.appendChild(el('span', { style: 'flex:1' }));
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Abbrechen', onclick: closeEditor }));
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Übernehmen', onclick: function () {
+        try {
+          if (!name.value.trim()) throw new Error('Bitte einen Namen eintragen.');
+          var txt = fText.getAll();
+          if (!txt.de) throw new Error('Bitte den Text auf Deutsch eintragen.');
+          var obj = { name: name.value.trim(), project: fProj.getAll(), stars: parseInt(starSel.value, 10), text: txt,
+                      consent: consent.checked, visible: vis.checked };
+          if (isNew) st.content.testimonials.push(obj); else st.content.testimonials[idx] = obj;
+          setDirty(true); render(); closeEditor();
+          toast(consent.checked ? 'Übernommen. Mit „Veröffentlichen“ geht es online.' : 'Gespeichert, aber ohne Zustimmung erscheint die Stimme nicht auf der Seite.', 'ok');
+        } catch (e) { toast(e.message, 'err'); }
+      } }));
+      d.appendChild(actions);
+    });
+  }
+
   /* ------------------------------ Tab "Seite": Texte und Bilder der Bereiche ------------------------------ */
   var SECTIONS = [
     { id: 'hero', title: 'Startbereich (Hero)', note: 'Titel, Text, Knöpfe und das grosse Startbild',
@@ -579,7 +696,8 @@
                ['about.badge1', 'Badge 1'], ['about.badge2', 'Badge 2'], ['about.alt', 'Bildbeschreibung (für Screenreader)']],
       image: { slot: 'about', max: 1, label: 'Foto' } },
     { id: 'contact', title: 'Kontakt', note: 'Überschrift, Text und Beispieltext im Nachrichtenfeld',
-      fields: [['contact.title', 'Überschrift'], ['contact.text', 'Text', 'multi'], ['contact.message.ph', 'Beispieltext im Nachrichtenfeld', 'multi']] },
+      fields: [['contact.title', 'Überschrift'], ['contact.text', 'Text', 'multi'], ['contact.message.ph', 'Allgemeiner Beispieltext im Nachrichtenfeld', 'multi'],
+               ['contact.ref.hint', 'Hinweis unter dem Bild-Link', 'multi']] },
     { id: 'meta', title: 'Google: Titel und Beschreibung', note: 'So erscheint die Seite in Suchergebnissen und im Browser-Tab',
       fields: [['meta.title', 'Seitentitel'], ['meta.description', 'Kurzbeschreibung', 'multi']] }
   ];
@@ -954,8 +1072,10 @@
       var fText = langField('Was ist die Leistung genau?', s.text, { multiline: true });
       var fPrice = langField('Preis', s.price, { hint: 'z. B. „ab 50 €“ oder „Auf Anfrage“. Leer = kein Preis.' });
       var fMeta = langField('Zusatzzeile (optional)', s.meta, { hint: 'z. B. Lieferzeit. Leer = Standardtext der Seite („Lieferzeit & Korrekturrunden nach Absprache“).' });
-      d.appendChild(fTitle.root); d.appendChild(fText.root); d.appendChild(fPrice.root); d.appendChild(fMeta.root);
-      d.appendChild(translateBar([fTitle, fText, fPrice, fMeta, newCat]));
+      var fHint = langField('Beispieltext im Anfrage-Formular (optional)', s.formHint, { multiline: true,
+        hint: 'Erscheint grau im Nachrichtenfeld, wenn jemand bei dieser Leistung auf „Anfrage schicken“ klickt. Stell die Fragen, die du für ein Angebot brauchst. Leer = allgemeiner Text (Tab „Seite“ → Kontakt).' });
+      d.appendChild(fTitle.root); d.appendChild(fText.root); d.appendChild(fPrice.root); d.appendChild(fMeta.root); d.appendChild(fHint.root);
+      d.appendChild(translateBar([fTitle, fText, fPrice, fMeta, fHint, newCat]));
 
       // Beispielwerke aus dem Portfolio
       var exBox = el('div', { class: 'a-pick' });
@@ -985,8 +1105,10 @@
 
       var inq = el('input', { type: 'checkbox', id: 's-inq' }); inq.checked = s.inquiry !== false;
       var hl = el('input', { type: 'checkbox', id: 's-hl' }); hl.checked = s.style === 'idea';
+      var fmt = el('input', { type: 'checkbox', id: 's-fmt' }); fmt.checked = !!s.formats;
       d.appendChild(el('div', { class: 'a-section' }, [
         el('label', { class: 'check', for: 's-inq' }, [inq, 'Knopf „Anfrage schicken“ zeigen']),
+        el('label', { class: 'check', for: 's-fmt' }, [fmt, 'Im Formular Format wählen lassen (A4 / A3 / Anderes)']),
         el('label', { class: 'check', for: 's-hl' }, [hl, 'Karte hervorheben (gestrichelter Rand, ohne Zusatzzeile)'])
       ]));
       var actions = el('div', { class: 'a-actions' });
@@ -1009,7 +1131,7 @@
             if (st.content.serviceCategories.some(function (c) { return c.id === cat; })) throw new Error('Diese Gruppe gibt es schon.');
             st.content.serviceCategories.push({ id: cat, label: { de: lab.de, fr: lab.fr || lab.de, en: lab.en || lab.de } });
           }
-          var obj = Object.assign({}, isNew ? {} : s, { title: t, text: fText.getAll(), price: fPrice.getAll(), meta: fMeta.getAll(), inquiry: inq.checked, style: hl.checked ? 'idea' : '', cat: cat, examples: chosen.slice() });
+          var obj = Object.assign({}, isNew ? {} : s, { title: t, text: fText.getAll(), price: fPrice.getAll(), meta: fMeta.getAll(), inquiry: inq.checked, style: hl.checked ? 'idea' : '', cat: cat, examples: chosen.slice(), formHint: fHint.getAll(), formats: fmt.checked });
           if (isNew) st.content.services.push(obj); else st.content.services[idx] = obj;
           setDirty(true); render(); closeEditor();
           toast('Übernommen. Mit „Veröffentlichen“ geht es online.', 'ok');

@@ -35,6 +35,8 @@
         <a href="#manga"     data-i18n="nav.manga"></a>
         <a href="#services"  data-i18n="nav.services"></a>
         <a href="#about"     data-i18n="nav.about"></a>
+        <!-- Kundenstimmen: erscheint nur, wenn es Stimmen oder einen Google-Link gibt -->
+        <a href="#testimonials" id="nav-reviews" data-i18n="nav.reviews" hidden></a>
         <!-- Shop: bleibt versteckt, bis in js/config.js eine shopUrl steht -->
         <a href="#" id="nav-shop" data-i18n="nav.shop" hidden></a>
         <a href="#contact"   data-i18n="nav.contact"></a>
@@ -134,6 +136,20 @@
       </div>
     </section>
 
+    <!-- ======================== KUNDENSTIMMEN ======================= -->
+    <!-- Bleibt unsichtbar, bis im Admin eine Stimme oder ein Google-Link eingetragen ist -->
+    <section id="testimonials" class="section section-light" hidden>
+      <div class="wrap">
+        <p class="eyebrow eyebrow-dark" data-i18n="testimonials.eyebrow"></p>
+        <h2 data-i18n="testimonials.title"></h2>
+        <div class="quotes" id="quotes"></div>
+        <div class="btn-row" id="reviews-links" hidden>
+          <a class="btn btn-dark" id="reviews-all" target="_blank" rel="noopener" data-i18n="testimonials.all" hidden></a>
+          <a class="btn btn-outline-dark" id="reviews-write" target="_blank" rel="noopener" data-i18n="testimonials.write" hidden></a>
+        </div>
+      </div>
+    </section>
+
     <!-- ============================ KONTAKT ========================= -->
     <section id="contact" class="section deco deco-a">
       <div class="wrap two-col">
@@ -154,6 +170,21 @@
           <label for="f-type" data-i18n="contact.type"></label>
           <input id="f-type" name="projektart" type="text" data-i18n-placeholder="contact.type.ph">
 
+          <!-- Format: nur sichtbar bei Leistungen mit "Formatauswahl" (Admin) -->
+          <fieldset class="chips" id="f-format" hidden>
+            <legend data-i18n="contact.format"></legend>
+            <label><input type="radio" name="format" value="A4"><span data-i18n="contact.format.a4"></span></label>
+            <label><input type="radio" name="format" value="A3"><span data-i18n="contact.format.a3"></span></label>
+            <label><input type="radio" name="format" value="Anderes"><span data-i18n="contact.format.other"></span></label>
+          </fieldset>
+
+          <label for="f-deadline" data-i18n="contact.deadline"></label>
+          <input id="f-deadline" name="frist" type="date">
+
+          <label for="f-ref" data-i18n="contact.ref"></label>
+          <input id="f-ref" name="referenz_link" type="url" inputmode="url" data-i18n-placeholder="contact.ref.ph">
+          <p class="form-hint" data-i18n="contact.ref.hint"></p>
+
           <label for="f-msg" data-i18n="contact.message"></label>
           <textarea id="f-msg" name="nachricht" rows="5" required data-i18n-placeholder="contact.message.ph"></textarea>
 
@@ -166,6 +197,21 @@
         </form>
       </div>
     </section>
+
+    <!-- ========================== SUPPORT ME ========================= -->
+    <!-- Bleibt unsichtbar, bis im Admin ein Wunschlisten- oder Spenden-Link steht -->
+    <section id="support" class="support" hidden>
+      <div class="wrap support-inner">
+        <div>
+          <h2 data-i18n="support.title"></h2>
+          <p data-i18n="support.text"></p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-outline" id="support-wishlist" target="_blank" rel="noopener" data-i18n="support.wishlist" hidden></a>
+          <a class="btn btn-primary" id="support-donate" target="_blank" rel="noopener" data-i18n="support.donate" hidden></a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ============================= FOOTER ============================ -->
@@ -175,6 +221,7 @@
       <!-- Links werden aus js/config.js erzeugt -->
       <div class="footer-links">
         <a href="legal.html" id="legal-link" data-i18n="footer.legal"></a>
+        <a href="#support" id="footer-support" data-i18n="footer.support" hidden></a>
         <nav class="social" id="social" aria-label="Social"></nav>
       </div>
     </div>
