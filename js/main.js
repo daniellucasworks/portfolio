@@ -142,6 +142,11 @@
 
     // Dinge, die nicht im HTML stehen, sondern vom Skript gebaut sind:
     buildServices();
+    buildTestimonials();
+    setFormContext(formService);
+    document.querySelectorAll('.manga-open').forEach(function (b) {
+      b.setAttribute('aria-label', t('manga.open').replace('{n}', b.dataset.n));
+    });
     refreshGalleryTexts();
     refreshPlaceholderHints();
 
@@ -221,23 +226,38 @@
   }
 
   // --- 2b) Manga: manga-01, manga-02, ... in images/ ---
+  // Alle Manga-Bilder als ein "Werk" für die Grossansicht (Pfeile, Punkte, Wischen, Zoom)
+  var mangaWork = { id: '__manga', cat: 'manga', isManga: true, inquiry: false, images: [] };
+  mangaWork.extrasPromise = Promise.resolve(mangaWork.images);   // keine Zusatzbilder suchen
+
+  function addMangaImage(grid, url) {
+    var n = mangaWork.images.length;
+    mangaWork.images.push(url);
+    if (!mangaWork.url) mangaWork.url = url;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'manga-open';
+    b.dataset.n = String(n + 1);
+    b.setAttribute('aria-label', t('manga.open').replace('{n}', n + 1));
+    var img = document.createElement('img');
+    img.src = url; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    b.appendChild(img);
+    b.addEventListener('click', function () { openLightbox(mangaWork, n); });
+    grid.appendChild(b);
+  }
+
   async function loadManga() {
     var grid = document.getElementById('manga-grid');
     var count = 0;
     if (slotsData && Array.isArray(slotsData.manga)) {
       // Liste aus dem Admin
       slotsData.manga.forEach(function (file) {
-        var img = document.createElement('img');
-        img.src = 'images/' + file; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-        grid.appendChild(img);
+        addMangaImage(grid, 'images/' + file);
         count++;
       });
     } else for (var i = 1; i <= SITE.maxManga; i++) {
       var url = await findImage('images/manga-' + pad(i));
       if (!url) break;                 // Lücke in der Nummerierung = Ende
-      var img = document.createElement('img');
-      img.src = url; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-      grid.appendChild(img);
+      addMangaImage(grid, url);
       count++;
     }
     if (count === 0) {
@@ -484,8 +504,25 @@
     });
   }
 
+  // Formular passend zur gewählten Leistung: eigener Beispieltext und (optional) Formatauswahl.
+  // svc = Leistung aus data/content.js, oder null = allgemeine Anfrage
+  var formService = null;
+  function setFormContext(svc) {
+    formService = svc || null;
+    var msg = document.getElementById('f-msg');
+    var own = formService ? pick(formService.formHint) : '';
+    if (msg) msg.placeholder = own || t('contact.message.ph');
+    var fmt = document.getElementById('f-format');
+    if (fmt) {
+      var show = !!(formService && formService.formats);
+      fmt.hidden = !show;
+      if (!show) fmt.querySelectorAll('input').forEach(function (r) { r.checked = false; });
+    }
+  }
+
   // Anfrage-Knopf: Kontaktformular mit dem Betreff (Werk oder Leistung) vorbereiten
-  function prefillInquiry(subject) {
+  function prefillInquiry(subject, svc) {
+    setFormContext(svc);
     var f = document.getElementById('f-type');
     if (f && subject) f.value = subject;
     setTimeout(function () {
@@ -522,7 +559,7 @@
     var fbox = document.getElementById('services-filters');
     box.textContent = '';
     if (fbox) { fbox.textContent = ''; fbox.hidden = true; }
-    function card(title, text, meta, price, ctaText, highlight, examples) {
+    function card(title, text, meta, price, ctaText, highlight, examples, svc) {
       var c = document.createElement('article');
       c.className = 'card' + (highlight ? ' card-idea' : '');
       var h = document.createElement('h3'); h.textContent = title; c.appendChild(h);
@@ -550,7 +587,7 @@
       if (ctaText) {
         var a = document.createElement('a');
         a.className = 'btn btn-outline'; a.href = '#contact'; a.textContent = ctaText;
-        a.addEventListener('click', function () { prefillInquiry(title); });
+        a.addEventListener('click', function () { prefillInquiry(title, svc); });
         c.appendChild(a);
       }
       box.appendChild(c);
@@ -569,7 +606,7 @@
              pick(s.meta) || (s.style === 'idea' ? '' : t('services.meta')),
              pick(s.price),
              s.inquiry === false ? '' : t('services.cta'),
-             s.style === 'idea', ex);
+             s.style === 'idea', ex, s);
       }
       function heading(txt) {
         var h = document.createElement('h3'); h.className = 'svc-group'; h.textContent = txt; box.appendChild(h);
@@ -611,10 +648,78 @@
     }
   }
 
+  // Kundenstimmen (Admin: Tab "Stimmen & Support"). Nur sichtbare Stimmen mit Zustimmung des Kunden.
+  var EXTRAS = (CONTENT && CONTENT.extras) || {};
+  function setLink(id, url) {
+    var a = document.getElementById(id);
+    if (!a) return false;
+    var ok = isHttp(url);
+    if (ok) a.href = url;
+    a.hidden = !ok;
+    return ok;
+  }
+  function buildTestimonials() {
+    var sec = document.getElementById('testimonials');
+    var box = document.getElementById('quotes');
+    if (!sec || !box) return;
+    var list = ((CONTENT && CONTENT.testimonials) || []).filter(function (q) {
+      return q && q.visible !== false && q.consent === true && (pick(q.text) || '').trim();
+    });
+    box.textContent = '';
+    list.forEach(function (q) {
+      var c = document.createElement('figure'); c.className = 'quote';
+      var stars = Math.max(0, Math.min(5, parseInt(q.stars, 10) || 0));
+      if (stars) {
+        var s = document.createElement('p'); s.className = 'stars';
+        s.setAttribute('role', 'img');
+        s.setAttribute('aria-label', t('testimonials.stars').replace('{n}', stars));
+        s.textContent = '★★★★★'.slice(0, stars) + '☆☆☆☆☆'.slice(0, 5 - stars);
+        c.appendChild(s);
+      }
+      var bq = document.createElement('blockquote'); bq.textContent = pick(q.text); c.appendChild(bq);
+      // Fotos zur Bewertung: antippen = Grossansicht
+      var imgs = (q.images || []).map(function (f) { return 'images/' + f; });
+      if (imgs.length) {
+        var qw = { id: '__quote', cat: 'quote', isQuote: true, quote: q, inquiry: false, url: imgs[0], images: imgs };
+        qw.extrasPromise = Promise.resolve(imgs);
+        var row = document.createElement('div'); row.className = 'quote-photos';
+        imgs.forEach(function (u, i) {
+          var b = document.createElement('button'); b.type = 'button';
+          b.setAttribute('aria-label', t('testimonials.photo').replace('{n}', i + 1));
+          var im = document.createElement('img'); im.src = u; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
+          b.appendChild(im);
+          b.addEventListener('click', function () { openLightbox(qw, i); });
+          row.appendChild(b);
+        });
+        c.appendChild(row);
+      }
+      var cap = document.createElement('figcaption');
+      var name = document.createElement('strong'); name.textContent = q.name || ''; cap.appendChild(name);
+      var proj = pick(q.project);
+      if (proj) { var sp = document.createElement('span'); sp.textContent = proj; cap.appendChild(sp); }
+      c.appendChild(cap);
+      box.appendChild(c);
+    });
+    box.hidden = !list.length;
+    var all = setLink('reviews-all', EXTRAS.googleReviewsUrl);
+    var write = setLink('reviews-write', EXTRAS.googleWriteUrl);
+    document.getElementById('reviews-links').hidden = !(all || write);
+    var show = list.length > 0 || all;
+    sec.hidden = !show;
+    var nav = document.getElementById('nav-reviews');
+    if (nav) nav.hidden = !show;
+  }
+  function setupSupport() {
+    var w = setLink('support-wishlist', EXTRAS.wishlistUrl);
+    var d = setLink('support-donate', EXTRAS.donateUrl);
+    document.getElementById('support').hidden = !(w || d);
+    document.getElementById('footer-support').hidden = !(w || d);
+  }
+
   function fillLightbox(w) {
-    var title = captionFor(w);
-    var desc = descriptionFor(w);
-    var cat = catLabel(w.cat);
+    var title = w.isManga ? t('manga.title') : w.isQuote ? (w.quote.name || '') : captionFor(w);
+    var desc = w.isManga ? '' : w.isQuote ? pick(w.quote.text) : descriptionFor(w);
+    var cat = w.isManga ? t('nav.manga') : w.isQuote ? t('testimonials.eyebrow') : catLabel(w.cat);
     // Mit Titel: Kategorie klein darüber. Ohne Titel: die Kategorie ist der Titel.
     document.getElementById('lb-cat').textContent = title ? cat : '';
     document.getElementById('lb-cat').hidden = !title;
@@ -699,10 +804,10 @@
     showImage(Math.min(imgIndex, list.length - 1));
   }
 
-  function openLightbox(w) {
+  function openLightbox(w, start) {
     var box = document.getElementById('lightbox');
     openWork = w;
-    imgIndex = 0;
+    imgIndex = start > 0 ? start : 0;
     fillLightbox(w);
     buildMedia(w);                                   // sofort das Titelbild
     loadExtras(w).then(function () {                 // Zusatzbilder, falls vorhanden
@@ -763,6 +868,14 @@
 
     // Formular-Adresse aus config.js
     document.getElementById('contact-form').action = SITE.formEndpoint;
+
+    // Allgemeine Anfrage (Startbereich, Menü): Formular ohne Leistung
+    document.querySelectorAll('.hero a[href="#contact"], .main-nav a[href="#contact"]').forEach(function (a) {
+      a.addEventListener('click', function () { setFormContext(null); });
+    });
+
+    // Support me (Wunschliste / Spenden) aus dem Admin
+    setupSupport();
 
     // E-Mail-Link
     var mail = document.getElementById('mail-link');

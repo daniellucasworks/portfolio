@@ -388,3 +388,51 @@ html.lb-open, html.lb-open body { overflow: hidden; }           /* Seite dahinte
 @media (prefers-reduced-motion: reduce) {
   .lightbox, .lightbox::backdrop { transition: none; transform: none; }
 }
+
+/* ---------- v8: Anfrage-Formular, Kundenstimmen, Support me, Manga-Grossansicht ---------- */
+/* Versteckte Elemente bleiben versteckt, auch wenn eine Klasse "display" setzt (z. B. .btn) */
+[hidden] { display: none !important; }
+
+/* Format-Auswahl als Knöpfe (A4 / A3 / Anderes) */
+.chips { border: 0; padding: 0; margin: 4px 0 4px; display: flex; flex-wrap: wrap; gap: 10px; }
+.chips legend { font-weight: 500; font-size: 16px; padding: 0; margin-bottom: 8px; }
+.chips label { position: relative; }
+.chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chips span {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px;
+  border: 2px solid var(--graphite); border-radius: 999px; background: var(--noir);
+  font-weight: 700; font-size: 16px; cursor: pointer; user-select: none;
+}
+.chips input:checked + span { background: var(--orange); border-color: var(--orange); color: var(--blanc); }
+.chips input:focus-visible + span { outline: 3px solid var(--braise); outline-offset: 2px; }
+.form input[type="date"] { color-scheme: dark; min-height: 52px; }
+.form-hint { font-size: 14px; color: var(--gris); margin: -2px 0 4px; }
+
+/* Kundenstimmen (heller Abschnitt) */
+.quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; margin: 28px 0 32px; }
+.quote { margin: 0; background: var(--blanc); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.quote .stars { margin: 0; color: var(--orange); font-size: 22px; letter-spacing: 3px; }
+.quote blockquote { margin: 0; font-size: 17px; line-height: 1.55; }
+.quote figcaption { margin-top: auto; display: flex; flex-direction: column; font-size: 15px; }
+.quote figcaption strong { font-size: 16px; }
+.quote figcaption span { color: var(--rouille); }
+.btn-dark { background: var(--noir); color: var(--blanc); }
+.btn-dark:hover { background: var(--graphite); }
+.btn-outline-dark { border-color: var(--noir); color: var(--noir); }
+.btn-outline-dark:hover { background: var(--noir); color: var(--blanc); }
+
+/* Support me: dezent, direkt über dem Footer */
+.support { border-top: 1px solid var(--graphite); padding: 40px 0; }
+.support-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
+.support-inner > div:first-child { flex: 1 1 420px; min-width: 0; }
+.support h2 { font-size: 28px; margin-bottom: 8px; }
+.support p { color: var(--gris); margin: 0; font-size: 17px; }
+
+/* Manga-Bilder sind jetzt Knöpfe: antippen = grosse Ansicht */
+.manga-open { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 12px; overflow: hidden; }
+.manga-open img { transition: transform .3s; }
+.manga-open:hover img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .manga-open img { transition: none; } }
+.quote-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.quote-photos button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; width: 84px; aspect-ratio: 1; }
+.quote-photos img { width: 100%; height: 100%; object-fit: cover; }

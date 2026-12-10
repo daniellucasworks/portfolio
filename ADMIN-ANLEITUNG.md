@@ -51,3 +51,23 @@ Der Token ist dein Schlüssel. Er erlaubt dem Admin, **nur in deinem Repository 
 - Übersetzungen sind maschinell (nicht perfekt). Prüfe Eigennamen (Charaktere, Titel).
 - Etwas ging schief? Auf GitHub unter *Commits* siehst du jede Änderung und kannst zurück.
 - Notfall ohne Admin: `data/content.js` in VS Code bearbeiten (Format wie in der Datei, Kommas und Anführungszeichen beachten).
+
+## Neu in v8: Anfragen, Kundenstimmen, Support me
+
+**Leistungen → Bearbeiten**
+- *Beispieltext im Anfrage-Formular*: erscheint grau im Nachrichtenfeld, wenn jemand bei dieser Leistung auf „Anfrage schicken“ klickt. Stell dort die Fragen, die du für ein Angebot brauchst. Leer = allgemeiner Text (Tab „Seite“ → Kontakt).
+- *Im Formular Format wählen lassen*: zeigt die Knöpfe A4 / A3 / Anderes im Formular.
+- *Beispiele aus dem Portfolio*: Werke auswählen, die als kleine Bilder auf der Karte erscheinen. Bitte pro Leistung 1 bis 3 auswählen.
+
+**Formular (für alle)**
+- Neue Felder: „Bis wann?“ (Datum) und „Link zu einem Referenzbild“. Bilder hochladen geht bei Formspree nur im bezahlten Tarif, deshalb ein Link-Feld.
+
+**Tab „Stimmen & Support“**
+- *Kundenstimmen*: Name, Sterne, Projekt, Text. Erscheint nur mit Häkchen „Der Kunde hat zugestimmt“ und „Auf der Seite zeigen“.
+- *Fotos zur Kundenstimme*: bis zu 3 Fotos (z. B. das Werk beim Kunden zu Hause). Besucher tippen darauf und sehen sie gross. Die Stimmen kommen nicht automatisch von Google: Du überträgst sie selbst (mit Erlaubnis des Kunden).
+- *Google-Links*: Link zu allen Bewertungen und Kurzlink „Bewertung schreiben“. Leer = keine Knöpfe.
+- Der Bereich „Kundenstimmen“ (und der Menüpunkt „Stimmen“) erscheint erst, wenn es eine Stimme oder einen Google-Link gibt.
+- *Amazon-Wunschliste* und *Spenden-Link*: Ist eins davon gefüllt, erscheint der kleine Bereich „Unterstütze mich“ über dem Footer und ein Link im Footer.
+
+**Manga**
+- Die Manga-Bilder auf der Seite lassen sich jetzt antippen und gross ansehen (mit Pfeilen, Wischen und Zoom).
