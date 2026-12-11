@@ -97,7 +97,7 @@ Der Token ist dein Schlüssel. Er erlaubt dem Admin, **nur in deinem Repository 
 - *Als Poster erhältlich* (nur bei eigenen Kreationen): Schild „Als Poster erhältlich“, und der Knopf in der Grossansicht heisst „Als Poster anfragen“ (Formular mit A4/A3). **Erst einschalten, wenn du verkaufen darfst.**
 
 **Tab Portfolio → Wasserzeichen**
-- *Unten rechts*: Logo + daniellucasworks.com. *Quer über das Bild*: zusätzlich dezent „DANIEL LUCAS WORKS“ quer (stärkerer Schutz). *Kein Wasserzeichen*.
+- *Logo unten rechts*: dein vollständiges Logo (Zeichen + DANIEL LUCAS WORKS), automatisch weiss auf dunklen und schwarz auf hellen Stellen. *+ gross in der Mitte*: zusätzlich das Logo gross und sehr dezent in der Bildmitte (stärkerer Schutz). *Kein Wasserzeichen*. Die Logos liegen in images/watermark-white.svg und images/watermark-black.svg.
 - Gilt für neu hochgeladene Werk-Bilder. Mit dem Knopf „Auf … bestehende Bilder anwenden“ bekommen auch die alten Bilder eins (jedes nur einmal).
 - Das Wasserzeichen wird **fest ins Bild gerechnet** und lässt sich nicht mehr entfernen. **Originale immer auf dem PC behalten.**
 - Online sind die Bilder höchstens 1600 px gross. Für ein scharfes A3-Poster braucht man etwa 3500 × 5000 px. Auch ohne Wasserzeichen wäre ein Druck davon also unscharf.

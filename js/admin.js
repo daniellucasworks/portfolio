@@ -253,45 +253,51 @@
   /* ------------------------------ Bild umwandeln ------------------------------ */
   /* ------------------------------ Wasserzeichen ------------------------------
      Wird fest ins Bild gerechnet (nur Portfolio-Werke). Einstellung im Tab Portfolio:
-     'corner' = Logo + daniellucasworks.com unten rechts, 'full' = zusätzlich dezent quer über das Bild, 'off' = keins. */
+     'corner' = vollständiges Logo unten rechts, 'full' = zusätzlich gross und dezent in der Mitte, 'off' = keins.
+     Weiss oder Schwarz je nach Helligkeit der Bildstelle. */
   function wmStyle() { var v = st.content && st.content.watermark; return v === 'off' || v === 'full' ? v : 'corner'; }
-  var wmLogo = null;
-  function loadWmLogo() {
-    if (wmLogo) return wmLogo;
-    wmLogo = new Promise(function (res) {
-      var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); };
-      im.src = 'images/logo.svg';
-    });
-    return wmLogo;
+  // Vollständiges Logo (Zeichen + DANIEL LUCAS WORKS, Schrift als Formen) in Weiss und Schwarz
+  var wmLogos = null;
+  function loadWmLogos() {
+    if (wmLogos) return wmLogos;
+    function load(src) {
+      return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
+    }
+    wmLogos = Promise.all([load('images/watermark-white.svg'), load('images/watermark-black.svg')])
+      .then(function (r) { return { white: r[0], black: r[1] }; });
+    return wmLogos;
+  }
+  // mittlere Helligkeit (0–255) eines Bildbereichs
+  function areaLuma(ctx, x, y, w, h) {
+    try {
+      var d = ctx.getImageData(Math.max(0, Math.round(x)), Math.max(0, Math.round(y)), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+      var sum = 0, n = 0;
+      for (var i = 0; i < d.length; i += 16) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+      return n ? sum / n : 0;
+    } catch (e) { return 0; }
   }
   async function drawWatermark(ctx, w, h, style) {
     if (style === 'off') return;
-    var logo = await loadWmLogo();
-    try { await document.fonts.load('600 20px "DM Sans"'); } catch (e) {}
-    var m = Math.min(w, h), fs = Math.max(12, Math.round(m * 0.03)), pad = Math.round(m * 0.03);
+    var logos = await loadWmLogos();
+    if (!logos.white || !logos.black) return;
+    var ratio = logos.white.naturalWidth / logos.white.naturalHeight || (1014 / 1229);
+    var m = Math.min(w, h);
     ctx.save();
-    if (style === 'full') {   // dezent quer über das Bild
-      ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7);
-      ctx.font = '700 ' + Math.round(m * 0.085) + 'px "DM Sans", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.strokeStyle = 'rgba(0,0,0,0.10)'; ctx.lineWidth = Math.max(1, m * 0.002);
-      [-1, 0, 1].forEach(function (r) {
-        var y = r * m * 0.32;
-        ctx.fillText('DANIEL LUCAS WORKS', 0, y); ctx.strokeText('DANIEL LUCAS WORKS', 0, y);
-      });
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (style === 'full') {   // gross und dezent in der Mitte
+      var bh = m * 0.72, bw = bh * ratio;
+      var bx = (w - bw) / 2, by = (h - bh) / 2;
+      var light = areaLuma(ctx, bx, by, bw, bh) > 140;
+      ctx.globalAlpha = 0.12;
+      ctx.drawImage(light ? logos.black : logos.white, bx, by, bw, bh);
     }
-    // Ecke unten rechts: Logo + Adresse
-    var text = 'daniellucasworks.com';
-    ctx.font = '600 ' + fs + 'px "DM Sans", sans-serif';
-    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
-    var tw = ctx.measureText(text).width;
-    var lh = Math.round(fs * 1.5), lw = logo ? Math.round(lh * 24 / 37) : 0;
-    var x = w - pad, y = h - pad;
-    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = Math.round(fs * 0.5);
-    ctx.fillStyle = 'rgba(255,255,255,0.78)';
-    ctx.fillText(text, x, y - Math.round((lh - fs) / 2));
-    if (logo) { ctx.globalAlpha = 0.85; ctx.drawImage(logo, x - tw - Math.round(fs * 0.5) - lw, y - lh, lw, lh); }
+    // Ecke unten rechts
+    var lh = Math.max(56, m * 0.17), lw = lh * ratio, pad = Math.round(m * 0.03);
+    var x = w - pad - lw, y = h - pad - lh;
+    var lightCorner = areaLuma(ctx, x, y, lw, lh) > 150;
+    ctx.globalAlpha = lightCorner ? 0.55 : 0.7;
+    ctx.shadowColor = lightCorner ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = Math.round(lh * 0.06);
+    ctx.drawImage(lightCorner ? logos.black : logos.white, x, y, lw, lh);
     ctx.restore();
   }
 
@@ -453,8 +459,8 @@
     p.appendChild(el('h2', { text: 'Portfolio' }));
     // Wasserzeichen
     var wmSel = el('select', { id: 'wm-style', 'aria-label': 'Wasserzeichen' }, [
-      el('option', { value: 'corner', text: 'Unten rechts: Logo + daniellucasworks.com' }),
-      el('option', { value: 'full', text: 'Unten rechts + dezent quer über das Bild (stärkerer Schutz)' }),
+      el('option', { value: 'corner', text: 'Logo unten rechts' }),
+      el('option', { value: 'full', text: 'Logo unten rechts + gross und dezent in der Mitte (stärkerer Schutz)' }),
       el('option', { value: 'off', text: 'Kein Wasserzeichen' })
     ]);
     wmSel.value = wmStyle();
