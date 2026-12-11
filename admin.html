@@ -12,7 +12,9 @@
   <title>Admin – Daniel Lucas Works</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css">
+  <!-- Immer die neueste Version laden (kein alter Browser-Cache nach einem Update) -->
+  <script>document.write('<link rel="stylesheet" href="css/admin.css?v=' + Date.now() + '">');</script>
+  <noscript><link rel="stylesheet" href="css/admin.css"></noscript>
 </head>
 <body class="admin">
 
@@ -79,6 +81,8 @@
 
   <script src="js/config.js"></script>
   <script src="js/translations.js"></script>
-  <script src="js/admin.js"></script>
+  <script>
+    (function () { var s = document.createElement('script'); s.src = 'js/admin.js?v=' + Date.now(); s.async = false; document.body.appendChild(s); })();
+  </script>
 </body>
 </html>
