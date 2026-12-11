@@ -131,7 +131,11 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Bloody-Werewolf-DanielLucasWorks-Style-1391496362"
       },
       "inquiry": true,
-      "origin": "original"
+      "origin": "original",
+      "products": [
+        "poster"
+      ],
+      "noWatermark": true
     },
     {
       "id": "charakter-01",
@@ -768,7 +772,6 @@ window.CONTENT = {
   },
   "watermarked": {
     "portfolio/illustration-01.webp": true,
-    "portfolio/illustration-02.webp": true,
     "portfolio/illustration-02-2.webp": true,
     "portfolio/charakter-01-2.webp": true,
     "portfolio/charakter-01-5.webp": true,
