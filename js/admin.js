@@ -178,6 +178,7 @@
     st.content.works = st.content.works || [];
     st.content.services = st.content.services || [];
     st.content.texts = st.content.texts || {};
+    st.content.watermarked = st.content.watermarked || {};   // { 'portfolio/x.webp': true } = hat schon ein Wasserzeichen
     st.content.testimonials = st.content.testimonials || [];
     st.content.extras = st.content.extras || {};
     if (!st.content.slots) st.content.slots = await detectSlots();
@@ -250,7 +251,51 @@
   }
 
   /* ------------------------------ Bild umwandeln ------------------------------ */
-  async function processImage(file) {
+  /* ------------------------------ Wasserzeichen ------------------------------
+     Wird fest ins Bild gerechnet (nur Portfolio-Werke). Einstellung im Tab Portfolio:
+     'corner' = Logo + daniellucasworks.com unten rechts, 'full' = zusätzlich dezent quer über das Bild, 'off' = keins. */
+  function wmStyle() { var v = st.content && st.content.watermark; return v === 'off' || v === 'full' ? v : 'corner'; }
+  var wmLogo = null;
+  function loadWmLogo() {
+    if (wmLogo) return wmLogo;
+    wmLogo = new Promise(function (res) {
+      var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); };
+      im.src = 'images/logo.svg';
+    });
+    return wmLogo;
+  }
+  async function drawWatermark(ctx, w, h, style) {
+    if (style === 'off') return;
+    var logo = await loadWmLogo();
+    try { await document.fonts.load('600 20px "DM Sans"'); } catch (e) {}
+    var m = Math.min(w, h), fs = Math.max(12, Math.round(m * 0.03)), pad = Math.round(m * 0.03);
+    ctx.save();
+    if (style === 'full') {   // dezent quer über das Bild
+      ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7);
+      ctx.font = '700 ' + Math.round(m * 0.085) + 'px "DM Sans", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.strokeStyle = 'rgba(0,0,0,0.10)'; ctx.lineWidth = Math.max(1, m * 0.002);
+      [-1, 0, 1].forEach(function (r) {
+        var y = r * m * 0.32;
+        ctx.fillText('DANIEL LUCAS WORKS', 0, y); ctx.strokeText('DANIEL LUCAS WORKS', 0, y);
+      });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    // Ecke unten rechts: Logo + Adresse
+    var text = 'daniellucasworks.com';
+    ctx.font = '600 ' + fs + 'px "DM Sans", sans-serif';
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
+    var tw = ctx.measureText(text).width;
+    var lh = Math.round(fs * 1.5), lw = logo ? Math.round(lh * 24 / 37) : 0;
+    var x = w - pad, y = h - pad;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = Math.round(fs * 0.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.fillText(text, x, y - Math.round((lh - fs) / 2));
+    if (logo) { ctx.globalAlpha = 0.85; ctx.drawImage(logo, x - tw - Math.round(fs * 0.5) - lw, y - lh, lw, lh); }
+    ctx.restore();
+  }
+
+  async function processImage(file, withWatermark) {
     var bmp;
     try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch (e) { bmp = await createImageBitmap(file); }
@@ -258,6 +303,7 @@
     var w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    if (withWatermark) await drawWatermark(cv.getContext('2d'), w, h, wmStyle());
     var q = 0.82, blob;
     for (var i = 0; i < 5; i++) {
       blob = await new Promise(function (r) { cv.toBlob(r, 'image/webp', q); });
@@ -371,8 +417,54 @@
     p.appendChild(bar);
   }
 
+  // Bilder der Werke ohne Wasserzeichen (Titelbild + Zusatzbilder)
+  function filesWithoutWatermark() {
+    var out = [];
+    st.content.works.forEach(function (w) {
+      [w.file].concat(w.images || []).forEach(function (f) {
+        // jede Datei nur einmal (manche Bilder gehören zu zwei Werken), sonst gäbe es ein doppeltes Wasserzeichen
+        if (f && !st.content.watermarked['portfolio/' + f] && out.indexOf(f) === -1) out.push(f);
+      });
+    });
+    return out;
+  }
+  async function applyWatermarkToExisting(btn) {
+    var list = filesWithoutWatermark();
+    if (!list.length) return;
+    if (!confirm('Das Wasserzeichen wird fest in ' + list.length + ' Bild(er) gerechnet und lässt sich danach nicht mehr entfernen. Bewahre deine Originale auf dem PC auf. Fortfahren?')) return;
+    btn.disabled = true;
+    var done = 0, failed = 0;
+    for (var i = 0; i < list.length; i++) {
+      var path = 'images/portfolio/' + list[i];
+      btn.textContent = 'Bild ' + (i + 1) + ' von ' + list.length + ' …';
+      try {
+        var src = st.newFiles[path] || await (await fetch(path + '?v=' + Date.now(), { cache: 'no-store' })).blob();
+        var blob = await processImage(src, true);
+        queueFile(path, blob); st.urls[path] = URL.createObjectURL(blob);
+        st.content.watermarked['portfolio/' + list[i]] = true;
+        done++;
+      } catch (e) { failed++; }
+    }
+    setDirty(true); render();
+    toast(done + ' Bild(er) mit Wasserzeichen versehen' + (failed ? ', ' + failed + ' fehlgeschlagen' : '') + '. Mit „Veröffentlichen“ geht es online.', failed ? 'err' : 'ok');
+  }
+
   function renderPortfolio(p) {
     p.appendChild(el('h2', { text: 'Portfolio' }));
+    // Wasserzeichen
+    var wmSel = el('select', { id: 'wm-style', 'aria-label': 'Wasserzeichen' }, [
+      el('option', { value: 'corner', text: 'Unten rechts: Logo + daniellucasworks.com' }),
+      el('option', { value: 'full', text: 'Unten rechts + dezent quer über das Bild (stärkerer Schutz)' }),
+      el('option', { value: 'off', text: 'Kein Wasserzeichen' })
+    ]);
+    wmSel.value = wmStyle();
+    wmSel.addEventListener('change', function () { st.content.watermark = wmSel.value; setDirty(true); render(); });
+    var missing = filesWithoutWatermark().length;
+    var wmBtn = el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Auf ' + missing + ' bestehende(s) Bild(er) anwenden', onclick: function () { applyWatermarkToExisting(wmBtn); } });
+    p.appendChild(el('div', { class: 'a-headline a-wm' }, [
+      el('span', { class: 'a-note', text: 'Wasserzeichen für neue Bilder:' }), wmSel,
+      missing && wmStyle() !== 'off' ? wmBtn : el('span', { class: 'a-note', text: wmStyle() === 'off' ? '' : 'Alle Bilder haben ein Wasserzeichen.' })
+    ]));
     // Überschrift der Portfolio-Sektion (steht auf der Seite direkt unter „Portfolio“)
     p.appendChild(el('div', { class: 'a-headline' }, [
       el('span', { class: 'a-note', text: 'Überschrift auf der Seite:' }),
@@ -906,7 +998,7 @@
   function blobKey(blob) { if (!blob._dk) blob._dk = Date.now().toString(36) + '-' + (++blobSeq); return blob._dk; }
   function editorImages() {
     return st.edImgs.map(function (l) {
-      return l.items.map(function (im) { return { file: im.file || null, key: im.blob ? blobKey(im.blob) : null, url: im.blob ? null : im.url }; });
+      return l.items.map(function (im) { return { file: im.file || null, key: im.blob ? blobKey(im.blob) : null, url: im.blob ? null : im.url, wm: !!im.wm }; });
     });
   }
   function editorBlobs() {   // { 'editor/<key>': Blob } aller neuen Bilder im offenen Editor
@@ -976,8 +1068,8 @@
       async function addFiles(files, replaceAt) {
         for (var i = 0; i < files.length; i++) {
           try {
-            var blob = await processImage(files[i]);
-            var item = { file: null, blob: blob, url: URL.createObjectURL(blob) };
+            var blob = await processImage(files[i], true);
+            var item = { file: null, blob: blob, url: URL.createObjectURL(blob), wm: wmStyle() !== 'off' };
             if (replaceAt !== undefined) {
               var oldItem = imgs[replaceAt];
               item.file = oldItem.file;             // gleicher Dateiname wird überschrieben
@@ -1027,6 +1119,24 @@
         linkGrid, more
       ]));
 
+      // Herkunft: Eigene Kreation / Fan-Art / Kundenauftrag
+      var originSel = el('select', { id: 'w-origin' }, [
+        el('option', { value: '', text: '– keine Angabe –' }),
+        el('option', { value: 'original', text: 'Eigene Kreation (von mir erfunden)' }),
+        el('option', { value: 'fanart', text: 'Fan-Art (bekannte Figur, nicht verkäuflich)' }),
+        el('option', { value: 'client', text: 'Kundenauftrag (gehört dem Kunden)' })
+      ]);
+      originSel.value = (orig && orig.origin) || '';
+      var sale = el('input', { type: 'checkbox', id: 'w-sale' }); sale.checked = !!(orig && orig.forSale);
+      var saleRow = el('label', { class: 'check', for: 'w-sale' }, [sale, 'Als Poster erhältlich (Schild „Als Poster erhältlich“ + Knopf „Als Poster anfragen“)']);
+      function syncSale() { saleRow.hidden = originSel.value !== 'original'; }
+      originSel.addEventListener('change', syncSale); syncSale();
+      d.appendChild(el('div', { class: 'a-section' }, [
+        el('h3', { text: 'Herkunft' }),
+        el('p', { class: 'a-hint', text: 'Erscheint als Schild auf dem Bild. „Als Poster erhältlich“ erst einschalten, wenn du verkaufen darfst (Genehmigung des Arbeitgebers).' }),
+        el('label', { for: 'w-origin', text: 'Was ist das für ein Werk?' }), originSel, saleRow
+      ]));
+
       // Anfrage-Knopf
       var inq = el('input', { type: 'checkbox', id: 'w-inq' }); inq.checked = orig ? orig.inquiry !== false : true;
       d.appendChild(el('div', { class: 'a-section' }, [el('label', { class: 'check', for: 'w-inq' }, [inq, 'Knopf „Anfrage zu diesem Werk“ zeigen'])]));
@@ -1041,7 +1151,8 @@
       actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Abbrechen', onclick: closeEditor }));
       actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Übernehmen', onclick: function () {
         try {
-          applyWork(idx, { imgs: imgs, origFiles: origFiles, catSel: catSel, newCat: newCat, posSel: posSel, fTitle: fTitle, fDesc: fDesc, linkInputs: linkInputs, inq: inq });
+          applyWork(idx, { imgs: imgs, origFiles: origFiles, catSel: catSel, newCat: newCat, posSel: posSel, fTitle: fTitle, fDesc: fDesc, linkInputs: linkInputs, inq: inq,
+                           origin: originSel.value, forSale: originSel.value === 'original' && sale.checked });
           closeEditor();
         } catch (e) { toast(e.message, 'err'); }
       } }));
@@ -1106,11 +1217,14 @@
         while (used[im.file] && i > 0) im.file = work.id + '-' + (++extraMax) + '.webp';
         used[im.file] = true;
       }
-      if (im.blob) queueFile('images/portfolio/' + im.file, im.blob);
+      if (im.blob) {
+        queueFile('images/portfolio/' + im.file, im.blob);
+        if (im.wm) st.content.watermarked['portfolio/' + im.file] = true; else delete st.content.watermarked['portfolio/' + im.file];
+      }
     });
     // entfernte Bilder löschen
     var keep = {}; f.imgs.forEach(function (im) { keep[im.file] = true; });
-    f.origFiles.forEach(function (fn) { if (!keep[fn]) queueDelete('images/portfolio/' + fn); });
+    f.origFiles.forEach(function (fn) { if (!keep[fn]) { queueDelete('images/portfolio/' + fn); delete st.content.watermarked['portfolio/' + fn]; } });
 
     work.file = f.imgs[0].file;
     work.images = f.imgs.slice(1).map(function (im) { return im.file; });
@@ -1118,6 +1232,8 @@
     work.desc = f.fDesc.getAll();
     work.links = links;
     work.inquiry = f.inq.checked;
+    if (f.origin) work.origin = f.origin; else delete work.origin;
+    if (f.forSale) work.forSale = true; else delete work.forSale;
     if (isNew) {
       if (f.posSel.value === 'start') st.content.works.unshift(work); else st.content.works.push(work);
     }
@@ -1502,7 +1618,7 @@
       saved.forEach(function (x) {
         if (x.key) {
           var b = (edBlobs || {})['editor/' + x.key];
-          if (b) next.push({ file: x.file, blob: b, url: URL.createObjectURL(b) });
+          if (b) next.push({ file: x.file, blob: b, url: URL.createObjectURL(b), wm: !!x.wm });
         } else if (x.url) next.push({ file: x.file, blob: null, url: x.url });
       });
       l.items.length = 0; Array.prototype.push.apply(l.items, next);

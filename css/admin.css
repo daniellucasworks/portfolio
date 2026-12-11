@@ -134,3 +134,4 @@ body.admin .btn-outline:disabled { opacity: .5; cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { .a-burger span { transition: none; } }
 .a-draft:empty { display: none; }
+.a-wm { flex-wrap: wrap; } .a-wm select { max-width: 100%; }
