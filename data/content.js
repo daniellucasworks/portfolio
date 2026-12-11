@@ -78,13 +78,16 @@ window.CONTENT = {
         "en": "My wife had spotted a few stickers in a shop for her MacBook. Instead of buying them, I redrew the designs by hand on my Galaxy Tab S10+, purely by observation, and turned them into my own stickers. An exercise in precision: lines, proportions and colours as close to the originals as possible. The original designs are not mine (including an illustration by SUPKUPO). These redraws are a personal gift and not for sale. Want something similar? I’d be happy to design original stickers for you, based on your wishes and in the style you like. Just send me a request."
       },
       "links": {},
-      "inquiry": true
+      "inquiry": true,
+      "origin": "fanart"
     },
     {
       "id": "illustration-01",
       "cat": "illustration",
       "file": "illustration-01.webp",
-      "images": [],
+      "images": [
+        "illustration-01.webp"
+      ],
       "title": {
         "de": "Böse Seelen absorbierender Gargoyle",
         "fr": "Gargouille absorbant les âmes maléfiques",
@@ -99,13 +102,16 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/De9fEizCvUJ/?img_index=1",
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/EvilSoul-absorbing-Gargoyle---CSPcontest49-1402440732"
       },
-      "inquiry": true
+      "inquiry": true,
+      "origin": "original",
+      "forSale": true
     },
     {
       "id": "illustration-02",
       "cat": "illustration",
       "file": "illustration-02.webp",
       "images": [
+        "illustration-02.webp",
         "illustration-02-2.webp"
       ],
       "title": {
@@ -122,7 +128,8 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/Ded9nL8EXEC/?img_index=1",
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Bloody-Werewolf-DanielLucasWorks-Style-1391496362"
       },
-      "inquiry": true
+      "inquiry": true,
+      "origin": "original"
     },
     {
       "id": "charakter-01",
