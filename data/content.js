@@ -61,6 +61,26 @@ window.CONTENT = {
   ],
   "works": [
     {
+      "id": "illustration-03",
+      "cat": "sticker",
+      "file": "illustration-03.webp",
+      "images": [
+        "illustration-03-2.webp"
+      ],
+      "title": {
+        "de": "MacBook-Sticker: nachgezeichnet statt gekauft",
+        "fr": "Stickers MacBook : redessinés au lieu d’être achetés",
+        "en": "MacBook stickers: redrawn instead of bought"
+      },
+      "desc": {
+        "de": "Meine Frau hatte im Laden ein paar Sticker für ihr MacBook entdeckt. Statt sie zu kaufen, habe ich die Motive auf meinem Galaxy Tab S10+ von Hand nachgezeichnet, nur durch genaues Hinschauen, und daraus eigene Sticker gemacht. Eine Übung in Präzision: Linien, Proportionen und Farben so nah wie möglich am Vorbild. Die Originalmotive stammen nicht von mir (u. a. Illustration von SUPKUPO). Diese Nachzeichnungen sind ein persönliches Geschenk und nicht zu kaufen. Du möchtest etwas Ähnliches? Gerne gestalte ich dir eigene Sticker nach deinen Wünschen und in deinem Wunschstil. Schick mir einfach eine Anfrage.",
+        "fr": "Ma femme avait repéré quelques stickers en magasin pour son MacBook. Au lieu de les acheter, j’ai redessiné les motifs à la main sur ma Galaxy Tab S10+, uniquement par observation, puis j’en ai fait mes propres stickers. Un exercice de précision : traits, proportions et couleurs au plus proche du modèle. Les motifs originaux ne sont pas de moi (entre autres une illustration de SUPKUPO). Ces reproductions sont un cadeau personnel et ne sont pas à vendre. Tu aimerais quelque chose de similaire ? Je crée volontiers des stickers originaux selon tes envies et dans le style de ton choix. Envoie-moi simplement une demande.",
+        "en": "My wife had spotted a few stickers in a shop for her MacBook. Instead of buying them, I redrew the designs by hand on my Galaxy Tab S10+, purely by observation, and turned them into my own stickers. An exercise in precision: lines, proportions and colours as close to the originals as possible. The original designs are not mine (including an illustration by SUPKUPO). These redraws are a personal gift and not for sale. Want something similar? I’d be happy to design original stickers for you, based on your wishes and in the style you like. Just send me a request."
+      },
+      "links": {},
+      "inquiry": true
+    },
+    {
       "id": "illustration-01",
       "cat": "illustration",
       "file": "illustration-01.webp",
@@ -280,7 +300,9 @@ window.CONTENT = {
       "id": "gerahmte-01",
       "cat": "gerahmte",
       "file": "gerahmte-01.webp",
-      "images": [],
+      "images": [
+        "gerahmte-01.webp"
+      ],
       "title": {
         "de": "UV-Painting: Goku Super-Saiyajin",
         "fr": "Peinture UV : Goku Super Saiyan",
@@ -297,9 +319,9 @@ window.CONTENT = {
     {
       "id": "gerahmte-02",
       "cat": "gerahmte",
-      "file": "gerahmte-02.webp",
+      "file": "gerahmte-02-2.webp",
       "images": [
-        "gerahmte-02-2.webp",
+        "gerahmte-02.webp",
         "gerahmte-02-3.webp",
         "gerahmte-02-4.webp",
         "gerahmte-02-5.webp",
@@ -324,7 +346,10 @@ window.CONTENT = {
       "id": "gerahmte-03",
       "cat": "gerahmte",
       "file": "gerahmte-03.webp",
-      "images": [],
+      "images": [
+        "gerahmte-03-2.webp",
+        "gerahmte-03.webp"
+      ],
       "title": {
         "de": "SSJ3 Goku Rosé",
         "fr": "SSJ3 Goku Rosé",
@@ -394,7 +419,10 @@ window.CONTENT = {
       "id": "gerahmte-06",
       "cat": "gerahmte",
       "file": "gerahmte-06.webp",
-      "images": [],
+      "images": [
+        "gerahmte-06-2.webp",
+        "gerahmte-06.webp"
+      ],
       "title": {
         "de": "Fröhlicher Cartoon Nicolaus",
         "fr": "Saint-Nicolas de dessin animé joyeux",
@@ -434,7 +462,9 @@ window.CONTENT = {
       "id": "portrait-01",
       "cat": "portrait",
       "file": "portrait-01.webp",
-      "images": [],
+      "images": [
+        "portrait-01.webp"
+      ],
       "title": {
         "de": "Unsere Doggies ❤️",
         "fr": "Nos loulous ❤️",
@@ -508,7 +538,9 @@ window.CONTENT = {
         "fr": "Quel personnage ou quel motif ? Pour qui est l’affiche (p. ex. un cadeau) ? As-tu des envies de pose, de fond ou de couleurs ?",
         "en": "Which character or motif? Who is the poster for (e.g. a gift)? Any wishes for pose, background or colours?"
       },
-      "formats": true
+      "formats": true,
+      "cat": "",
+      "examples": []
     },
     {
       "title": {
@@ -538,7 +570,11 @@ window.CONTENT = {
         "fr": "Que fais-tu (entreprise, projet) ? De quoi as-tu besoin : logo, carte de visite, signature e-mail … ? As-tu déjà des couleurs ou un logo ?",
         "en": "What do you do (business, project)? What do you need: logo, business card, email signature …? Do you already have colours or a logo?"
       },
-      "formats": false
+      "formats": false,
+      "cat": "",
+      "examples": [
+        "branding-01"
+      ]
     },
     {
       "title": {
@@ -651,5 +687,7 @@ window.CONTENT = {
       "manga-02.webp",
       "manga-03.webp"
     ]
-  }
+  },
+  "testimonials": [],
+  "extras": {}
 };
