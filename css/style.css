@@ -35,7 +35,7 @@
   --font-title: 'Righteous', 'Trebuchet MS', system-ui, sans-serif;
   --font-text:  'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --maxw: 1280px;   /* maximale Breite des Inhalts */
+  --maxw: 1590px;   /* maximale Breite des Inhalts (1280 + 310: 5 Portfolio-Spalten à 286 px bei 1920er-Bildschirmen) */
 }
 
 /* ---------- 3. GRUNDLAGEN ---------- */
@@ -180,7 +180,7 @@ html { scroll-padding-top: 76px; scrollbar-gutter: stable; }
 .cards { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 32px; }
 .card { flex: 1 1 280px; min-width: 0; background: var(--graphite); border-radius: 20px; padding: 32px; display: flex; flex-direction: column; }
 .card p { color: var(--gris); }
-.price { margin: auto 0 0; font-family: var(--font-title); font-size: 30px; color: var(--braise) !important; padding-top: 16px; }
+.price { margin: auto 0 24px; font-family: var(--font-title); font-size: 30px; color: var(--braise) !important; padding-top: 16px; }
 
 /* Manga + Über mich nebeneinander */
 .two-col { display: flex; flex-wrap: wrap; gap: 48px; }
@@ -436,3 +436,4 @@ html.lb-open, html.lb-open body { overflow: hidden; }           /* Seite dahinte
 .quote-photos { display: flex; flex-wrap: wrap; gap: 8px; }
 .quote-photos button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; width: 84px; aspect-ratio: 1; }
 .quote-photos img { width: 100%; height: 100%; object-fit: cover; }
+.price-note { display: block; margin-top: 6px; font-family: var(--font-text); font-size: 15px; line-height: 1.4; color: var(--gris); }
