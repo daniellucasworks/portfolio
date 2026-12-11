@@ -178,7 +178,8 @@
     st.content.works = st.content.works || [];
     st.content.services = st.content.services || [];
     st.content.texts = st.content.texts || {};
-    st.content.watermarked = st.content.watermarked || {};   // { 'portfolio/x.webp': true } = hat schon ein Wasserzeichen
+    st.content.watermarked = st.content.watermarked || {};
+    st.content.noWatermarkFiles = st.content.noWatermarkFiles || {};   // einzelne Fotos ohne Wasserzeichen (z. B. Mockups)   // { 'portfolio/x.webp': true } = hat schon ein Wasserzeichen
     st.content.testimonials = st.content.testimonials || [];
     st.content.extras = st.content.extras || {};
     if (!st.content.slots) st.content.slots = await detectSlots();
@@ -427,44 +428,65 @@
   function filesWithoutWatermark() {
     var out = [];
     st.content.works.forEach(function (w) {
-      if (w.noWatermark) return;   // für dieses Werk ausgeschaltet (z. B. Foto oder Mockup)
+      if (w.noWatermark) return;   // für dieses Werk ganz ausgeschaltet (z. B. nur Fotos/Mockups)
       [w.file].concat(w.images || []).forEach(function (f) {
         // jede Datei nur einmal (manche Bilder gehören zu zwei Werken), sonst gäbe es ein doppeltes Wasserzeichen
-        if (f && !st.content.watermarked['portfolio/' + f] && out.indexOf(f) === -1) out.push(f);
+        if (f && !st.content.watermarked['portfolio/' + f] && !st.content.noWatermarkFiles['portfolio/' + f] && out.indexOf(f) === -1) out.push(f);
       });
     });
     return out;
   }
-  // Auswahl: welche Werke bekommen ein Wasserzeichen? (Fotos/Mockups abwählen)
+  // Auswahl pro Foto: alle Bilder aller Werke, jedes mit eigenem Häkchen.
+  // Bilder mit schon eingerechnetem Wasserzeichen werden angezeigt, lassen sich aber nicht mehr abwählen.
   function openWatermarkPicker() {
-    var cands = st.content.works.filter(function (w) {
-      return [w.file].concat(w.images || []).some(function (f) { return f && !st.content.watermarked['portfolio/' + f]; });
-    });
-    if (!cands.length) { toast('Alle Bilder haben schon ein Wasserzeichen.', 'ok'); return; }
     st.editorRef = null;
+    var wm = st.content.watermarked, off = st.content.noWatermarkFiles;
     openEditor(function (d) {
-      d.appendChild(el('h2', { text: 'Wasserzeichen auf bestehende Werke' }));
-      d.appendChild(el('p', { class: 'a-hint', text: 'Häkchen = bekommt ein Wasserzeichen. Fotos und Mockups einfach abwählen. Abgewählte Werke merkt sich der Admin („kein Wasserzeichen“), du kannst es später im Werk wieder einschalten.' }));
-      var checks = [];
-      var grid = el('div', { class: 'a-wm-pick' });
-      cands.forEach(function (w) {
-        var c = el('input', { type: 'checkbox' }); c.checked = !w.noWatermark;
-        checks.push({ w: w, c: c });
-        grid.appendChild(el('label', { class: 'a-wm-item' }, [
-          el('img', { src: thumbUrl('images/portfolio/' + w.file), alt: '', loading: 'lazy' }),
-          el('span', {}, [c, ' ' + (lget(w.title, 'de') || w.id)])
-        ]));
+      d.appendChild(el('h2', { text: 'Wasserzeichen auf bestehende Fotos' }));
+      d.appendChild(el('p', { class: 'a-hint', text: 'Jedes Foto hat ein eigenes Häkchen: angehakt = bekommt ein Wasserzeichen. Fotos und Mockups einfach abwählen. Deine Auswahl merkt sich der Admin.' }));
+      var checks = [], seen = {};
+      var list = el('div', { class: 'a-wm-works' });
+      st.content.works.forEach(function (w) {
+        var files = [w.file].concat(w.images || []).filter(function (f) { if (!f || seen[f]) return false; seen[f] = true; return true; });
+        if (!files.length) return;
+        var row = el('div', { class: 'a-wm-pick' });
+        var mine = [];
+        files.forEach(function (f, i) {
+          var key = 'portfolio/' + f, done = !!wm[key];
+          var c = el('input', { type: 'checkbox' });
+          c.checked = done || !(off[key] || w.noWatermark);
+          c.disabled = done;
+          if (!done) { checks.push({ w: w, key: key, c: c }); mine.push(c); }
+          row.appendChild(el('label', { class: 'a-wm-item' + (done ? ' is-done' : '') }, [
+            el('img', { src: thumbUrl('images/' + key), alt: '', loading: 'lazy' }),
+            el('span', {}, [c, ' ' + (done ? 'hat schon Wasserzeichen' : (i === 0 ? 'Titelbild' : 'Bild ' + (i + 1)))])
+          ]));
+        });
+        var head = el('div', { class: 'a-wm-head' }, [el('strong', { text: lget(w.title, 'de') || w.id })]);
+        if (mine.length > 1) {
+          head.appendChild(el('button', { type: 'button', class: 'a-link', text: 'alle', onclick: function () { mine.forEach(function (c) { c.checked = true; }); } }));
+          head.appendChild(el('button', { type: 'button', class: 'a-link', text: 'keine', onclick: function () { mine.forEach(function (c) { c.checked = false; }); } }));
+        }
+        list.appendChild(el('div', { class: 'a-wm-work' }, [head, row]));
       });
+      if (!checks.length) d.appendChild(el('p', { class: 'a-note', text: 'Alle Fotos haben schon ein Wasserzeichen.' }));
       d.appendChild(el('div', { class: 'a-row' }, [
-        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle', onclick: function () { checks.forEach(function (x) { x.c.checked = true; }); } }),
-        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Keine', onclick: function () { checks.forEach(function (x) { x.c.checked = false; }); } })
+        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle anhaken', onclick: function () { checks.forEach(function (x) { x.c.checked = true; }); } }),
+        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle abwählen', onclick: function () { checks.forEach(function (x) { x.c.checked = false; }); } })
       ]));
-      d.appendChild(grid);
+      d.appendChild(list);
       var actions = el('div', { class: 'a-actions' });
       actions.appendChild(el('span', { style: 'flex:1' }));
       actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Abbrechen', onclick: closeEditor }));
-      actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Auf ausgewählte anwenden', onclick: function (ev) {
-        checks.forEach(function (x) { if (x.c.checked) delete x.w.noWatermark; else x.w.noWatermark = true; });
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Auf angehakte Fotos anwenden', onclick: function (ev) {
+        var byWork = {};
+        checks.forEach(function (x) {
+          if (x.c.checked) delete off[x.key]; else off[x.key] = true;
+          var id = x.w.id; byWork[id] = byWork[id] || { w: x.w, any: false };
+          if (x.c.checked) byWork[id].any = true;
+        });
+        // Werk-Häkchen (für neue Bilder) anpassen: alles abgewählt = Werk ohne Wasserzeichen
+        Object.keys(byWork).forEach(function (id) { if (byWork[id].any) delete byWork[id].w.noWatermark; else byWork[id].w.noWatermark = true; });
         setDirty(true);
         applyWatermarkToExisting(ev.currentTarget);
       } }));
@@ -474,7 +496,7 @@
 
   async function applyWatermarkToExisting(btn) {
     var list = filesWithoutWatermark();
-    if (!list.length) { closeEditor(); render(); toast('Gespeichert: Diese Werke bekommen kein Wasserzeichen.', 'ok'); return; }
+    if (!list.length) { closeEditor(); render(); toast('Gespeichert: Die abgewählten Fotos bekommen kein Wasserzeichen.', 'ok'); return; }
     if (!confirm('Das Wasserzeichen wird fest in ' + list.length + ' Bild(er) gerechnet und lässt sich danach nicht mehr entfernen. Bewahre deine Originale auf dem PC auf. Fortfahren?')) return;
     btn.disabled = true;
     var done = 0, failed = 0;
@@ -1300,7 +1322,7 @@
     });
     // entfernte Bilder löschen
     var keep = {}; f.imgs.forEach(function (im) { keep[im.file] = true; });
-    f.origFiles.forEach(function (fn) { if (!keep[fn]) { queueDelete('images/portfolio/' + fn); delete st.content.watermarked['portfolio/' + fn]; } });
+    f.origFiles.forEach(function (fn) { if (!keep[fn]) { queueDelete('images/portfolio/' + fn); delete st.content.watermarked['portfolio/' + fn]; delete st.content.noWatermarkFiles['portfolio/' + fn]; } });
 
     work.file = f.imgs[0].file;
     work.images = f.imgs.slice(1).map(function (im) { return im.file; });
