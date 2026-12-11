@@ -601,7 +601,17 @@
         });
         ex.appendChild(row); c.appendChild(ex);
       }
-      if (price) { var pp = document.createElement('p'); pp.className = 'price'; pp.textContent = price; c.appendChild(pp); }
+      if (price) {
+        // "Kostenlos (zzgl. Materialkosten · …)": Hauptteil gross, Klammer-Teil klein darunter
+        var pp = document.createElement('p'); pp.className = 'price';
+        var m = String(price).match(/^([^(]+?)\s*\((.+)\)\s*$/);
+        if (m) {
+          pp.appendChild(document.createTextNode(m[1]));
+          var note = document.createElement('span'); note.className = 'price-note'; note.textContent = m[2];
+          pp.appendChild(note);
+        } else pp.textContent = price;
+        c.appendChild(pp);
+      }
       if (ctaText) {
         var a = document.createElement('a');
         a.className = 'btn btn-outline'; a.href = '#contact'; a.textContent = ctaText;
