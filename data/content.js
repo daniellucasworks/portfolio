@@ -694,9 +694,9 @@ window.CONTENT = {
     {
       "name": "Mara Afonso",
       "project": {
-        "de": "",
-        "fr": "",
-        "en": ""
+        "de": "Afonso Mesquita Mara - Ostheopatin - Visiten Karte",
+        "fr": "Afonso Mesquita Mara - Ostéopathe - Carte de visite",
+        "en": "Afonso Mesquita Mara - Osteopath - Business Card"
       },
       "stars": 5,
       "text": {
