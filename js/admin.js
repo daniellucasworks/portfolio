@@ -34,7 +34,11 @@
     delFiles: {},        // zu löschende Dateien: { pfad: true }
     urls: {},            // Vorschau-Adressen neuer Dateien
     tab: 'portfolio', filter: 'all', dirty: false,
-    q: '', sort: 'site', page: 1, svcView: 'blocks', svcFilter: 'all'
+    q: '', sort: 'site', page: 1, svcView: 'blocks', svcFilter: 'all',
+    // Entwürfe: welcher Editor offen ist (zum Wiederherstellen), Startwerte des Editors,
+    // Sperre bis zur Entscheidung "Weitermachen/Verwerfen", gibt es einen Entwurf auf GitHub?
+    editorRef: null, editorInit: null, draftHold: false, remoteDraft: false,
+    edImgs: [], edImgInit: null   // Bilderlisten im offenen Editor (für Entwürfe)
   };
 
   /* ------------------------------ kleine Helfer ------------------------------ */
@@ -80,6 +84,7 @@
     $('publish').hidden = !v;
     var n = Object.keys(st.newFiles).length, d = Object.keys(st.delFiles).length;
     $('publish-info').textContent = 'Ungespeicherte Änderungen' + (n || d ? ' (' + n + ' Bild(er) neu, ' + d + ' gelöscht)' : '');
+    scheduleDraftSave();
   }
   window.addEventListener('beforeunload', function (e) { if (st.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -184,6 +189,7 @@
     $('who').textContent = who + ' · ' + GH.owner + '/' + GH.repo;
     $('login').hidden = true; $('app').hidden = false;
     render();
+    checkDrafts();
   }
   // Welche Bilder für Startbild, Über mich und Manga schon im Repo liegen (falls content.js noch keine Liste hat)
   async function detectSlots() {
@@ -342,6 +348,8 @@
   /* ------------------------------ Seite zeichnen ------------------------------ */
   function render() {
     document.querySelectorAll('.a-tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === st.tab)); });
+    var cur = document.querySelector('.a-tabs button[data-tab="' + st.tab + '"]');
+    $('a-current').textContent = cur ? cur.textContent : '';
     var p = $('panel'); p.textContent = '';
     if (st.tab === 'portfolio') renderPortfolio(p); else if (st.tab === 'services') renderServices(p);
     else if (st.tab === 'extras') renderExtras(p); else renderPage(p);
@@ -432,6 +440,7 @@
 
   /* ------------------------------ Kategorien verwalten (Werke und Leistungen) ------------------------------ */
   function openCatManager(kind) {
+    st.editorRef = { k: 'cat', a: kind };
     var isWork = kind === 'work';
     var list = isWork ? st.content.categories : st.content.serviceCategories;
     var rows = list.map(function (c) { return { id: c.id, label: c.label, lf: null }; });
@@ -519,6 +528,13 @@
   }
   function renderServices(p) {
     p.appendChild(el('h2', { text: 'Leistungen' }));
+    // Überschrift und Einleitung des Bereichs "Leistungen" (früher im Tab „Seite“)
+    var svcSec = SECTIONS.filter(function (x) { return x.id === 'services'; })[0];
+    p.appendChild(el('div', { class: 'a-headline' }, [
+      el('span', { class: 'a-note', text: 'Überschrift auf der Seite:' }),
+      el('strong', { text: textValue('services.title').de }),
+      el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Überschrift & Einleitung ändern', onclick: function () { openSectionEditor(svcSec); } })
+    ]));
     p.appendChild(el('div', { class: 'a-toolbar' }, [
       el('button', { type: 'button', class: 'btn btn-primary', text: '+ Neue Leistung', onclick: function () { openServiceEditor(-1); } }),
       el('button', { type: 'button', class: 'btn btn-outline', text: 'Gruppen verwalten', onclick: function () { openCatManager('service'); } })
@@ -638,6 +654,7 @@
   }
 
   function openTestimonialEditor(idx) {
+    st.editorRef = { k: 'testi', a: idx };
     var isNew = idx < 0;
     var q = isNew ? { name: '', project: emptyL(), stars: 5, text: emptyL(), consent: false, visible: true, images: [] } : st.content.testimonials[idx];
     var photos = (q.images || []).map(function (f) { return { file: f, blob: null, url: thumbUrl('images/' + f) }; });
@@ -705,7 +722,7 @@
       fields: [['hero.eyebrow', 'Kleine Zeile über dem Titel'], ['hero.title', 'Titel'], ['hero.text', 'Text', 'multi'],
                ['hero.cta', 'Text Knopf 1 (Anfrage)'], ['hero.cta2', 'Text Knopf 2 (Portfolio)'], ['hero.alt', 'Bildbeschreibung (für Screenreader)']],
       image: { slot: 'hero', max: 1, label: 'Startbild' } },
-    { id: 'services', title: 'Leistungen – Überschrift und Einleitung', note: 'Die Karten selbst bearbeitest du im Tab „Leistungen“',
+    { id: 'services', title: 'Leistungen – Überschrift und Einleitung', note: 'Überschrift, Einleitung und Standard-Zusatzzeile über den Karten',
       fields: [['services.title', 'Überschrift'], ['services.intro', 'Einleitung', 'multi'], ['services.meta', 'Standard-Zusatzzeile in den Karten']] },
     { id: 'manga', title: 'Manga', note: 'Eyebrow, Titel, Text und Manga-Bilder',
       fields: [['manga.eyebrow', 'Kleine Zeile über dem Titel'], ['manga.title', 'Titel'], ['manga.text', 'Text', 'multi']],
@@ -738,9 +755,10 @@
 
   function renderPage(p) {
     p.appendChild(el('h2', { text: 'Seite' }));
-    p.appendChild(el('p', { class: 'a-note', text: 'Texte und Bilder der Bereiche der Startseite. Werke und Leistungen haben eigene Tabs.' }));
+    p.appendChild(el('p', { class: 'a-note', text: 'Texte und Bilder der Bereiche der Startseite. Portfolio, Leistungen und Kundenstimmen bearbeitest du (mit ihren Überschriften) in ihren eigenen Tabs.' }));
     var grid = el('div', { class: 'a-grid' });
     SECTIONS.forEach(function (sec) {
+      if (sec.id === 'services') return;   // steht im Tab „Leistungen“
       var first = slotFiles(sec.image && sec.image.slot)[0];
       grid.appendChild(el('div', { class: 'a-card' }, [
         first ? el('img', { src: thumbUrl('images/' + first), alt: '', loading: 'lazy' }) : null,
@@ -771,7 +789,9 @@
         ]));
       });
       if (items.length < cfg.max) box.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: '+ Bild hinzufügen', onclick: function () { replaceAt = -1; fileIn.click(); } }));
+      scheduleDraftSave();
     }
+    registerEdImgs(items, draw);
     fileIn.addEventListener('change', async function () {
       var f = fileIn.files[0]; fileIn.value = '';
       if (!f) return;
@@ -789,6 +809,7 @@
   }
 
   function openSectionEditor(sec) {
+    st.editorRef = { k: 'sec', a: sec.id };
     var items = slotFiles(sec.image && sec.image.slot).map(function (f) { return { file: f, blob: null, url: thumbUrl('images/' + f) }; });
     openEditor(function (d) {
       d.appendChild(el('h2', { text: sec.title }));
@@ -846,12 +867,36 @@
   /* ------------------------------ Editor: Werk ------------------------------ */
   function openEditor(build) {
     var d = $('editor'); d.textContent = '';
+    st.edImgs = [];
     build(d);
+    // In Formularen (nicht im Entwurf-Hinweis): Entwurf direkt aus dem Formular auf GitHub speichern
+    var act = d.querySelector('.a-actions');
+    if (act && st.editorRef) act.insertBefore(el('button', { type: 'button', class: 'btn btn-outline btn-small a-draft-btn',
+      title: 'Speichert alles (auch dieses Formular) auf GitHub, ohne die Webseite zu ändern',
+      text: 'Entwurf speichern', onclick: saveRemoteDraft }), act.firstChild);
     if (!d.open) d.showModal();
+    st.editorInit = editorValues();   // Startwerte: nur echte Änderungen kommen in den Entwurf
+    st.edImgInit = JSON.stringify(editorImages());
+  }
+  // Eine Bilderliste im offenen Editor anmelden (items = [{file, blob, url}], redraw = neu zeichnen)
+  function registerEdImgs(items, redraw) { st.edImgs.push({ items: items, redraw: redraw }); }
+  var blobSeq = 0;
+  function blobKey(blob) { if (!blob._dk) blob._dk = Date.now().toString(36) + '-' + (++blobSeq); return blob._dk; }
+  function editorImages() {
+    return st.edImgs.map(function (l) {
+      return l.items.map(function (im) { return { file: im.file || null, key: im.blob ? blobKey(im.blob) : null, url: im.blob ? null : im.url }; });
+    });
+  }
+  function editorBlobs() {   // { 'editor/<key>': Blob } aller neuen Bilder im offenen Editor
+    var out = {};
+    if (!$('editor').open || !st.editorRef) return out;
+    st.edImgs.forEach(function (l) { l.items.forEach(function (im) { if (im.blob) out['editor/' + blobKey(im.blob)] = im.blob; }); });
+    return out;
   }
   function closeEditor() { var d = $('editor'); if (d.open) d.close(); }
 
   function openWorkEditor(idx) {
+    st.editorRef = { k: 'work', a: idx };
     var isNew = idx < 0;
     var orig = isNew ? null : st.content.works[idx];
     // Bilder: [{file, blob, url}], Index 0 = Titelbild
@@ -889,7 +934,9 @@
       var fileIn = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
       var replaceIn = el('input', { type: 'file', accept: 'image/*', hidden: true });
       var replaceIdx = 0;
+      registerEdImgs(imgs, function () { drawImgs(); });
       function drawImgs() {
+        scheduleDraftSave();
         imgBox.textContent = '';
         imgs.forEach(function (im, i) {
           imgBox.appendChild(el('div', { class: 'a-img' }, [
@@ -1069,6 +1116,7 @@
 
   /* ------------------------------ Editor: Leistung ------------------------------ */
   function openServiceEditor(idx) {
+    st.editorRef = { k: 'svc', a: idx };
     var isNew = idx < 0;
     var s = isNew ? { title: emptyL(), text: emptyL(), price: emptyL(), meta: emptyL(), inquiry: true, style: '', cat: '', examples: [] } : st.content.services[idx];
     var chosen = (s.examples || []).slice();
@@ -1160,6 +1208,286 @@
     });
   }
 
+  /* ------------------------------ Entwürfe ------------------------------
+     1) Automatisch auf diesem Gerät: Texte in localStorage, neue Bilder in IndexedDB.
+     2) Knopf "Entwurf speichern": auf GitHub im Branch "admin-entwurf" (drafts/draft.json + drafts/images/...).
+        Die Live-Seite (Standard-Branch) bleibt dabei unverändert.
+     Der Token wird nie im Entwurf gespeichert. */
+  var DRAFT_KEY = 'dlw-admin-draft:' + GH.owner + '/' + GH.repo;
+  var DRAFT_BRANCH = 'admin-entwurf';
+  var draftTimer = null, idbSaved = {};
+
+  function hhmm(iso) { var d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function niceDate(iso) {
+    var d = new Date(iso), today = new Date(), y = new Date(); y.setDate(today.getDate() - 1);
+    var same = function (a, b) { return a.toDateString() === b.toDateString(); };
+    var day = same(d, today) ? 'heute' : same(d, y) ? 'gestern' : 'am ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+    return day + ' um ' + hhmm(iso);
+  }
+  function draftStatus(text) { var e = $('draft-status'); if (e) e.textContent = text || ''; }
+
+  // Felder im offenen Editor (ohne Datei-Auswahl), in fester Reihenfolge
+  function editorControls() {
+    var d = $('editor');
+    return Array.prototype.filter.call(d.querySelectorAll('input, textarea, select'), function (c) { return c.type !== 'file'; });
+  }
+  function editorValues() {
+    return editorControls().map(function (c) { return (c.type === 'checkbox' || c.type === 'radio') ? c.checked : c.value; });
+  }
+  function editorSnapshot() {
+    if (!$('editor').open || !st.editorRef) return null;
+    var vals = editorValues(), imgs = editorImages();
+    if (JSON.stringify(vals) === JSON.stringify(st.editorInit) && JSON.stringify(imgs) === st.edImgInit) return null;   // nichts geändert
+    return { ref: st.editorRef, vals: vals, imgs: imgs };
+  }
+  function draftPayload() {
+    var ed = editorSnapshot();
+    if (!st.dirty && !ed) return null;
+    return { v: 1, savedAt: new Date().toISOString(), baseSha: st.contentSha, dirty: st.dirty,
+             content: st.content, newFiles: Object.keys(st.newFiles), delFiles: Object.keys(st.delFiles),
+             tab: st.tab, editor: ed };
+  }
+
+  // IndexedDB für Bilder (Blobs)
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('dlw-admin-drafts', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('files'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  async function idbDo(mode, fn) {
+    var db = await idbOpen();
+    return new Promise(function (res, rej) {
+      var tx = db.transaction('files', mode), req = fn(tx.objectStore('files'));
+      tx.oncomplete = function () { db.close(); res(req && req.result); };
+      tx.onerror = function () { db.close(); rej(tx.error); };
+    });
+  }
+
+  function scheduleDraftSave() {
+    if (!st.content || st.draftHold) return;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveLocalDraft, 700);
+  }
+  async function saveLocalDraft() {
+    if (!st.content || st.draftHold) return;
+    var p = draftPayload();
+    if (!p) { clearLocalDraft(); return; }
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(p)); }
+    catch (e) { draftStatus('Entwurf zu gross für dieses Gerät – bitte „Entwurf speichern“ (GitHub) nutzen'); return; }
+    try {
+      var want = Object.assign({}, st.newFiles, p.editor ? editorBlobs() : {});
+      var paths = Object.keys(want);
+      for (var i = 0; i < paths.length; i++) {
+        var path = paths[i], blob = want[path];
+        if (idbSaved[path] !== blob) { await idbDo('readwrite', function (os) { return os.put(blob, path); }); idbSaved[path] = blob; }
+      }
+      var old = Object.keys(idbSaved).filter(function (k) { return !want[k]; });
+      for (var j = 0; j < old.length; j++) { var k = old[j]; await idbDo('readwrite', function (os) { return os.delete(k); }); delete idbSaved[k]; }
+    } catch (e) { draftStatus('Entwurf gespeichert, aber neue Bilder nicht (Browser erlaubt es nicht)'); return; }
+    draftStatus('Entwurf gespeichert um ' + hhmm(p.savedAt));
+  }
+  function clearLocalDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    idbSaved = {};
+    idbDo('readwrite', function (os) { return os.clear(); }).catch(function () {});
+    draftStatus('');
+  }
+
+  // GitHub-Entwurf
+  function encPath(p) { return p.split('/').map(encodeURIComponent).join('/'); }
+  function b64ToBlob(b64, path) {
+    var bin = atob(b64.replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var ext = (path.split('.').pop() || '').toLowerCase();
+    var type = ext === 'png' ? 'image/png' : (ext === 'jpg' || ext === 'jpeg') ? 'image/jpeg' : 'image/webp';
+    return new Blob([bytes], { type: type });
+  }
+  async function saveRemoteDraft() {
+    var btn = $('draft-save');
+    var p = draftPayload();
+    if (!p) { toast('Es gibt nichts zu speichern.', 'err'); return; }
+    btn.disabled = true; btn.textContent = 'Speichere …';
+    try {
+      var ref = await gh(repoPath('/git/ref/heads/' + encodeURIComponent(st.branch)));
+      var headSha = ref.object.sha;
+      var commit = await gh(repoPath('/git/commits/' + headSha));
+      var tree = [];
+      for (var i = 0; i < p.newFiles.length; i++) {
+        var b = await gh(repoPath('/git/blobs'), { method: 'POST', body: { content: await blobToB64(st.newFiles[p.newFiles[i]]), encoding: 'base64' } });
+        tree.push({ path: 'drafts/' + p.newFiles[i], mode: '100644', type: 'blob', sha: b.sha });
+      }
+      var eb = p.editor ? editorBlobs() : {};
+      var ek = Object.keys(eb);
+      for (var j = 0; j < ek.length; j++) {
+        var b2 = await gh(repoPath('/git/blobs'), { method: 'POST', body: { content: await blobToB64(eb[ek[j]]), encoding: 'base64' } });
+        tree.push({ path: 'drafts/' + ek[j], mode: '100644', type: 'blob', sha: b2.sha });
+      }
+      var jb = await gh(repoPath('/git/blobs'), { method: 'POST', body: { content: textToB64(JSON.stringify(p)), encoding: 'base64' } });
+      tree.push({ path: 'drafts/draft.json', mode: '100644', type: 'blob', sha: jb.sha });
+      var newTree = await gh(repoPath('/git/trees'), { method: 'POST', body: { base_tree: commit.tree.sha, tree: tree } });
+      var nc = await gh(repoPath('/git/commits'), { method: 'POST', body: {
+        message: 'Admin: Entwurf gespeichert (nicht online)', tree: newTree.sha, parents: [headSha] } });
+      try {
+        await gh(repoPath('/git/refs/heads/' + DRAFT_BRANCH), { method: 'PATCH', body: { sha: nc.sha, force: true } });
+      } catch (e) {
+        if (e.status !== 422 && e.status !== 404) throw e;
+        await gh(repoPath('/git/refs'), { method: 'POST', body: { ref: 'refs/heads/' + DRAFT_BRANCH, sha: nc.sha } });
+      }
+      st.remoteDraft = true;
+      await saveLocalDraft();
+      draftStatus('Entwurf auf GitHub gespeichert um ' + hhmm(p.savedAt));
+      toast('Entwurf auf GitHub gespeichert. Die Webseite ist unverändert. Du kannst auf jedem Gerät weitermachen.', 'ok');
+    } catch (e) {
+      toast('Entwurf speichern fehlgeschlagen: ' + e.message, 'err');
+    } finally { btn.disabled = false; btn.textContent = 'Entwurf speichern'; }
+  }
+  async function fetchRemoteDraft() {
+    try {
+      var f = await gh(repoPath('/contents/drafts/draft.json?ref=' + DRAFT_BRANCH));
+      var d = JSON.parse(b64ToText(f.content)); d.source = 'github';
+      return d;
+    } catch (e) { if (e.status === 404) return null; throw e; }
+  }
+  async function fetchRemoteBlob(path) {
+    var f = await gh(repoPath('/contents/' + encPath('drafts/' + path) + '?ref=' + DRAFT_BRANCH));
+    var b64 = f.content;
+    if (!b64) b64 = (await gh(repoPath('/git/blobs/' + f.sha))).content;   // grosse Dateien (> 1 MB)
+    return b64ToBlob(b64, path);
+  }
+  async function deleteRemoteDraft() {
+    try { await gh(repoPath('/git/refs/heads/' + DRAFT_BRANCH), { method: 'DELETE' }); }
+    catch (e) { if (e.status !== 404 && e.status !== 422) { toast('GitHub-Entwurf konnte nicht gelöscht werden: ' + e.message, 'err'); return; } }
+    st.remoteDraft = false;
+  }
+  async function askDeleteRemote(text) {
+    if (st.remoteDraft && confirm(text)) await deleteRemoteDraft();
+  }
+
+  // Nach dem Login: gibt es einen Entwurf?
+  async function checkDrafts() {
+    st.draftHold = true;
+    var local = null, remote = null;
+    try { local = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (local) local.source = 'local'; } catch (e) { local = null; }
+    try { remote = await fetchRemoteDraft(); } catch (e) { toast('Konnte nicht prüfen, ob es einen Entwurf auf GitHub gibt: ' + e.message, 'err'); }
+    st.remoteDraft = !!remote;
+    var list = [local, remote].filter(function (x) { return x && x.content && x.savedAt; })
+      .sort(function (a, b) { return b.savedAt.localeCompare(a.savedAt); });
+    if (!list.length) { st.draftHold = false; return; }
+    showDraftPrompt(list[0], list[1] || null);
+  }
+  function editorLabel(ref) {
+    return { work: 'Werk', svc: 'Leistung', testi: 'Kundenstimme', sec: 'Seitentext', cat: 'Kategorien' }[ref.k] || 'Formular';
+  }
+  function showDraftPrompt(dr, other) {
+    st.editorRef = null;
+    st.blockCancel = true;
+    openEditor(function (d) {
+      d.appendChild(el('h2', { text: 'Du hast einen Entwurf' }));
+      d.appendChild(el('p', { text: 'Nicht veröffentlichte Änderungen von ' + niceDate(dr.savedAt) + ', gespeichert ' +
+        (dr.source === 'local' ? 'auf diesem Gerät.' : 'auf GitHub (geht auf jedem Gerät).') }));
+      var bits = [];
+      if (dr.newFiles && dr.newFiles.length) bits.push(dr.newFiles.length + ' neue(s) Bild(er)');
+      if (dr.delFiles && dr.delFiles.length) bits.push(dr.delFiles.length + ' gelöschte(s) Bild(er)');
+      if (dr.editor) {
+        var nImg = 0; (dr.editor.imgs || []).forEach(function (l) { l.forEach(function (x) { if (x.key) nImg++; }); });
+        bits.push('ein angefangenes Formular (' + editorLabel(dr.editor.ref) + (nImg ? ', mit ' + nImg + ' neuem Bild' + (nImg > 1 ? 'ern' : '') : '') + '), das wieder geöffnet wird');
+      }
+      if (bits.length) d.appendChild(el('p', { class: 'a-hint', text: 'Dabei: ' + bits.join(', ') + '.' }));
+      if (other) d.appendChild(el('p', { class: 'a-hint', text: 'Es gibt noch einen älteren Entwurf (' +
+        (other.source === 'local' ? 'auf diesem Gerät' : 'auf GitHub') + ', ' + niceDate(other.savedAt) + '). Geladen wird der neuere.' }));
+      if (dr.baseSha && dr.baseSha !== st.contentSha) d.appendChild(el('p', { class: 'a-warn', text:
+        'Achtung: Die Webseite wurde geändert, nachdem dieser Entwurf gespeichert wurde. Wenn du weitermachst und veröffentlichst, ersetzt der Entwurf diese neueren Änderungen.' }));
+      var actions = el('div', { class: 'a-actions' });
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Verwerfen', onclick: async function () {
+        if (!confirm('Entwurf wirklich verwerfen? Die Änderungen darin sind dann weg.')) return;
+        st.blockCancel = false; closeEditor();
+        clearLocalDraft();
+        await askDeleteRemote('Auch den Entwurf auf GitHub löschen?');
+        st.draftHold = false;
+      } }));
+      actions.appendChild(el('span', { style: 'flex:1' }));
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Weitermachen', onclick: function (e) {
+        e.target.disabled = true; e.target.textContent = 'Lade …';
+        restoreDraft(dr).catch(function (err) { toast('Entwurf laden fehlgeschlagen: ' + err.message, 'err'); e.target.disabled = false; e.target.textContent = 'Weitermachen'; });
+      } }));
+      d.appendChild(actions);
+    });
+  }
+  async function restoreDraft(dr) {
+    var files = {}, urls = {}, missing = 0;
+    for (var i = 0; i < (dr.newFiles || []).length; i++) {
+      var path = dr.newFiles[i], blob = null;
+      try {
+        if (dr.source === 'local') blob = await idbDo('readonly', function (os) { return os.get(path); });
+        else blob = await fetchRemoteBlob(path);
+      } catch (e) { blob = null; }
+      if (blob) { files[path] = blob; urls[path] = URL.createObjectURL(blob); } else missing++;
+    }
+    var edBlobs = {};
+    if (dr.editor && dr.editor.imgs) {
+      var keys = [];
+      dr.editor.imgs.forEach(function (l) { l.forEach(function (x) { if (x.key) keys.push('editor/' + x.key); }); });
+      for (var k = 0; k < keys.length; k++) {
+        var eb = null;
+        try {
+          if (dr.source === 'local') eb = await idbDo('readonly', function (os) { return os.get(keys[k]); });
+          else eb = await fetchRemoteBlob(keys[k]);
+        } catch (e) { eb = null; }
+        if (eb) { eb._dk = keys[k].slice(7); edBlobs[keys[k]] = eb; } else missing++;
+      }
+    }
+    st.content = dr.content;
+    st.newFiles = files; st.urls = urls;
+    st.delFiles = {}; (dr.delFiles || []).forEach(function (p) { st.delFiles[p] = true; });
+    if (dr.source === 'local') idbSaved = Object.assign({}, files, edBlobs);
+    st.tab = dr.tab || st.tab;
+    st.blockCancel = false; closeEditor();
+    st.draftHold = false;
+    render();
+    setDirty(!!dr.dirty);
+    if (dr.editor) reopenEditor(dr.editor, edBlobs);
+    saveLocalDraft();
+    toast(missing ? 'Entwurf geladen, aber ' + missing + ' Bild(er) fehlen. Bitte prüfen.' : 'Entwurf geladen. Du machst dort weiter, wo du aufgehört hast.', missing ? 'err' : 'ok');
+  }
+  function findSection(id) {
+    return [PORTFOLIO_HEAD, TESTI_HEAD, SUPPORT_SEC].concat(SECTIONS).filter(function (x) { return x.id === id; })[0];
+  }
+  function reopenEditor(snap, edBlobs) {
+    var r = snap.ref;
+    try {
+      if (r.k === 'work') openWorkEditor(r.a);
+      else if (r.k === 'svc') openServiceEditor(r.a);
+      else if (r.k === 'testi') openTestimonialEditor(r.a);
+      else if (r.k === 'cat') openCatManager(r.a);
+      else if (r.k === 'sec') { var sec = findSection(r.a); if (!sec) return; openSectionEditor(sec); }
+      else return;
+    } catch (e) { return; }
+    var cs = editorControls();
+    if (cs.length !== snap.vals.length) { toast('Das angefangene Formular ließ sich nicht ganz wiederherstellen. Bitte prüfen.', 'err'); return; }
+    cs.forEach(function (c, i) {
+      if (c.type === 'checkbox' || c.type === 'radio') c.checked = !!snap.vals[i]; else c.value = snap.vals[i];
+      c.dispatchEvent(new Event('input', { bubbles: true }));
+      c.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // Bilder im Formular zurückholen
+    (snap.imgs || []).forEach(function (saved, i) {
+      var l = st.edImgs[i];
+      if (!l) return;
+      var next = [];
+      saved.forEach(function (x) {
+        if (x.key) {
+          var b = (edBlobs || {})['editor/' + x.key];
+          if (b) next.push({ file: x.file, blob: b, url: URL.createObjectURL(b) });
+        } else if (x.url) next.push({ file: x.file, blob: null, url: x.url });
+      });
+      l.items.length = 0; Array.prototype.push.apply(l.items, next);
+      l.redraw();
+    });
+  }
+
   /* ------------------------------ Veröffentlichen (ein Commit) ------------------------------ */
   async function publish() {
     var btn = $('publish-btn'); btn.disabled = true; btn.textContent = 'Veröffentliche …';
@@ -1193,22 +1521,46 @@
       st.orig = clone(st.content); registerExisting(st.content);
       st.newFiles = {}; st.delFiles = {};
       setDirty(false); render();
+      clearLocalDraft();
       toast('Veröffentlicht! In 1 bis 2 Minuten ist es online (dann Ctrl+F5 auf der Seite).', 'ok');
+      await askDeleteRemote('Veröffentlicht! Den Entwurf auf GitHub jetzt löschen? (empfohlen, er wird nicht mehr gebraucht)');
     } catch (e) {
       toast('Veröffentlichen fehlgeschlagen: ' + e.message, 'err');
     } finally { btn.disabled = false; btn.textContent = 'Veröffentlichen'; }
   }
 
-  function discard() {
+  async function discard() {
     if (!confirm('Alle ungespeicherten Änderungen verwerfen?')) return;
     st.content = clone(st.orig); st.newFiles = {}; st.delFiles = {}; st.urls = {};
     setDirty(false); render();
+    clearLocalDraft();
+    await askDeleteRemote('Auch den Entwurf auf GitHub löschen?');
   }
 
   /* ------------------------------ Start ------------------------------ */
   document.querySelectorAll('.a-tabs button').forEach(function (b) {
-    b.addEventListener('click', function () { st.tab = b.dataset.tab; render(); });
+    b.addEventListener('click', function () { st.tab = b.dataset.tab; render(); scheduleDraftSave(); setMenu(false); });
   });
+  // Handy: Burger-Menü für Tabs und Konto-Links
+  function setMenu(open) {
+    $('a-bar').classList.toggle('menu-open', open);
+    $('a-burger').setAttribute('aria-expanded', String(open));
+    $('a-burger').setAttribute('aria-label', open ? 'Menü schliessen' : 'Menü öffnen');
+  }
+  $('a-burger').addEventListener('click', function () { setMenu(!$('a-bar').classList.contains('menu-open')); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('a-bar').classList.contains('menu-open')) setMenu(false); });
+  // Entwurf: Tippen im Editor, Schliessen des Editors, Verlassen der Seite
+  $('editor').addEventListener('input', scheduleDraftSave);
+  $('editor').addEventListener('change', scheduleDraftSave);
+  $('editor').addEventListener('cancel', function (e) { if (st.blockCancel) e.preventDefault(); });
+  $('editor').addEventListener('close', function () {
+    // Das close-Ereignis kommt verzögert: ist schon wieder ein Formular offen, nichts zurücksetzen
+    if ($('editor').open) return;
+    st.editorRef = null; st.editorInit = null; st.edImgs = []; scheduleDraftSave();
+  });
+  window.addEventListener('pagehide', function () { clearTimeout(draftTimer); saveLocalDraft(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { clearTimeout(draftTimer); saveLocalDraft(); } });
+  $('draft-save').addEventListener('click', saveRemoteDraft);
   $('login-form').addEventListener('submit', async function (e) {
     e.preventDefault();
     var msg = $('login-msg'); msg.textContent = 'Melde an …';
