@@ -528,6 +528,13 @@
   }
   function renderServices(p) {
     p.appendChild(el('h2', { text: 'Leistungen' }));
+    // Überschrift und Einleitung des Bereichs "Leistungen" (früher im Tab „Seite“)
+    var svcSec = SECTIONS.filter(function (x) { return x.id === 'services'; })[0];
+    p.appendChild(el('div', { class: 'a-headline' }, [
+      el('span', { class: 'a-note', text: 'Überschrift auf der Seite:' }),
+      el('strong', { text: textValue('services.title').de }),
+      el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Überschrift & Einleitung ändern', onclick: function () { openSectionEditor(svcSec); } })
+    ]));
     p.appendChild(el('div', { class: 'a-toolbar' }, [
       el('button', { type: 'button', class: 'btn btn-primary', text: '+ Neue Leistung', onclick: function () { openServiceEditor(-1); } }),
       el('button', { type: 'button', class: 'btn btn-outline', text: 'Gruppen verwalten', onclick: function () { openCatManager('service'); } })
@@ -715,7 +722,7 @@
       fields: [['hero.eyebrow', 'Kleine Zeile über dem Titel'], ['hero.title', 'Titel'], ['hero.text', 'Text', 'multi'],
                ['hero.cta', 'Text Knopf 1 (Anfrage)'], ['hero.cta2', 'Text Knopf 2 (Portfolio)'], ['hero.alt', 'Bildbeschreibung (für Screenreader)']],
       image: { slot: 'hero', max: 1, label: 'Startbild' } },
-    { id: 'services', title: 'Leistungen – Überschrift und Einleitung', note: 'Die Karten selbst bearbeitest du im Tab „Leistungen“',
+    { id: 'services', title: 'Leistungen – Überschrift und Einleitung', note: 'Überschrift, Einleitung und Standard-Zusatzzeile über den Karten',
       fields: [['services.title', 'Überschrift'], ['services.intro', 'Einleitung', 'multi'], ['services.meta', 'Standard-Zusatzzeile in den Karten']] },
     { id: 'manga', title: 'Manga', note: 'Eyebrow, Titel, Text und Manga-Bilder',
       fields: [['manga.eyebrow', 'Kleine Zeile über dem Titel'], ['manga.title', 'Titel'], ['manga.text', 'Text', 'multi']],
@@ -748,9 +755,10 @@
 
   function renderPage(p) {
     p.appendChild(el('h2', { text: 'Seite' }));
-    p.appendChild(el('p', { class: 'a-note', text: 'Texte und Bilder der Bereiche der Startseite. Werke und Leistungen haben eigene Tabs.' }));
+    p.appendChild(el('p', { class: 'a-note', text: 'Texte und Bilder der Bereiche der Startseite. Portfolio, Leistungen und Kundenstimmen bearbeitest du (mit ihren Überschriften) in ihren eigenen Tabs.' }));
     var grid = el('div', { class: 'a-grid' });
     SECTIONS.forEach(function (sec) {
+      if (sec.id === 'services') return;   // steht im Tab „Leistungen“
       var first = slotFiles(sec.image && sec.image.slot)[0];
       grid.appendChild(el('div', { class: 'a-card' }, [
         first ? el('img', { src: thumbUrl('images/' + first), alt: '', loading: 'lazy' }) : null,
