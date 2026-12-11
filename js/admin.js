@@ -427,6 +427,7 @@
   function filesWithoutWatermark() {
     var out = [];
     st.content.works.forEach(function (w) {
+      if (w.noWatermark) return;   // für dieses Werk ausgeschaltet (z. B. Foto oder Mockup)
       [w.file].concat(w.images || []).forEach(function (f) {
         // jede Datei nur einmal (manche Bilder gehören zu zwei Werken), sonst gäbe es ein doppeltes Wasserzeichen
         if (f && !st.content.watermarked['portfolio/' + f] && out.indexOf(f) === -1) out.push(f);
@@ -434,9 +435,46 @@
     });
     return out;
   }
+  // Auswahl: welche Werke bekommen ein Wasserzeichen? (Fotos/Mockups abwählen)
+  function openWatermarkPicker() {
+    var cands = st.content.works.filter(function (w) {
+      return [w.file].concat(w.images || []).some(function (f) { return f && !st.content.watermarked['portfolio/' + f]; });
+    });
+    if (!cands.length) { toast('Alle Bilder haben schon ein Wasserzeichen.', 'ok'); return; }
+    st.editorRef = null;
+    openEditor(function (d) {
+      d.appendChild(el('h2', { text: 'Wasserzeichen auf bestehende Werke' }));
+      d.appendChild(el('p', { class: 'a-hint', text: 'Häkchen = bekommt ein Wasserzeichen. Fotos und Mockups einfach abwählen. Abgewählte Werke merkt sich der Admin („kein Wasserzeichen“), du kannst es später im Werk wieder einschalten.' }));
+      var checks = [];
+      var grid = el('div', { class: 'a-wm-pick' });
+      cands.forEach(function (w) {
+        var c = el('input', { type: 'checkbox' }); c.checked = !w.noWatermark;
+        checks.push({ w: w, c: c });
+        grid.appendChild(el('label', { class: 'a-wm-item' }, [
+          el('img', { src: thumbUrl('images/portfolio/' + w.file), alt: '', loading: 'lazy' }),
+          el('span', {}, [c, ' ' + (lget(w.title, 'de') || w.id)])
+        ]));
+      });
+      d.appendChild(el('div', { class: 'a-row' }, [
+        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle', onclick: function () { checks.forEach(function (x) { x.c.checked = true; }); } }),
+        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Keine', onclick: function () { checks.forEach(function (x) { x.c.checked = false; }); } })
+      ]));
+      d.appendChild(grid);
+      var actions = el('div', { class: 'a-actions' });
+      actions.appendChild(el('span', { style: 'flex:1' }));
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Abbrechen', onclick: closeEditor }));
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Auf ausgewählte anwenden', onclick: function (ev) {
+        checks.forEach(function (x) { if (x.c.checked) delete x.w.noWatermark; else x.w.noWatermark = true; });
+        setDirty(true);
+        applyWatermarkToExisting(ev.currentTarget);
+      } }));
+      d.appendChild(actions);
+    });
+  }
+
   async function applyWatermarkToExisting(btn) {
     var list = filesWithoutWatermark();
-    if (!list.length) return;
+    if (!list.length) { closeEditor(); render(); toast('Gespeichert: Diese Werke bekommen kein Wasserzeichen.', 'ok'); return; }
     if (!confirm('Das Wasserzeichen wird fest in ' + list.length + ' Bild(er) gerechnet und lässt sich danach nicht mehr entfernen. Bewahre deine Originale auf dem PC auf. Fortfahren?')) return;
     btn.disabled = true;
     var done = 0, failed = 0;
@@ -451,6 +489,7 @@
         done++;
       } catch (e) { failed++; }
     }
+    closeEditor();
     setDirty(true); render();
     toast(done + ' Bild(er) mit Wasserzeichen versehen' + (failed ? ', ' + failed + ' fehlgeschlagen' : '') + '. Mit „Veröffentlichen“ geht es online.', failed ? 'err' : 'ok');
   }
@@ -466,10 +505,11 @@
     wmSel.value = wmStyle();
     wmSel.addEventListener('change', function () { st.content.watermark = wmSel.value; setDirty(true); render(); });
     var missing = filesWithoutWatermark().length;
-    var wmBtn = el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Auf ' + missing + ' bestehende(s) Bild(er) anwenden', onclick: function () { applyWatermarkToExisting(wmBtn); } });
+    var wmBtn = el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Auf bestehende Werke anwenden …', onclick: openWatermarkPicker });
     p.appendChild(el('div', { class: 'a-headline a-wm' }, [
       el('span', { class: 'a-note', text: 'Wasserzeichen für neue Bilder:' }), wmSel,
-      missing && wmStyle() !== 'off' ? wmBtn : el('span', { class: 'a-note', text: wmStyle() === 'off' ? '' : 'Alle Bilder haben ein Wasserzeichen.' })
+      wmStyle() === 'off' ? null : wmBtn,
+      wmStyle() === 'off' ? null : el('span', { class: 'a-note', text: missing ? missing + ' Bild(er) noch ohne Wasserzeichen' : 'Alle ausgewählten Werke haben ein Wasserzeichen.' })
     ]));
     // Überschrift der Portfolio-Sektion (steht auf der Seite direkt unter „Portfolio“)
     p.appendChild(el('div', { class: 'a-headline' }, [
@@ -1074,8 +1114,8 @@
       async function addFiles(files, replaceAt) {
         for (var i = 0; i < files.length; i++) {
           try {
-            var blob = await processImage(files[i], true);
-            var item = { file: null, blob: blob, url: URL.createObjectURL(blob), wm: wmStyle() !== 'off' };
+            var blob = await processImage(files[i], false);   // Wasserzeichen kommt erst beim Übernehmen (je nach Häkchen)
+            var item = { file: null, blob: blob, url: URL.createObjectURL(blob), wm: false };
             if (replaceAt !== undefined) {
               var oldItem = imgs[replaceAt];
               item.file = oldItem.file;             // gleicher Dateiname wird überschrieben
@@ -1143,6 +1183,13 @@
         el('label', { for: 'w-origin', text: 'Was ist das für ein Werk?' }), originSel, saleRow
       ]));
 
+      // Wasserzeichen für dieses Werk
+      var wmChk = el('input', { type: 'checkbox', id: 'w-wm' }); wmChk.checked = orig ? !orig.noWatermark : true;
+      d.appendChild(el('div', { class: 'a-section' }, [
+        el('label', { class: 'check', for: 'w-wm' }, [wmChk, 'Wasserzeichen auf die Bilder dieses Werks']),
+        el('p', { class: 'a-hint', text: 'Für Fotos und Mockups ausschalten. Gilt für neu hochgeladene Bilder (beim Übernehmen). Ein schon eingerechnetes Wasserzeichen bleibt; zum Entfernen das Original mit ⟳ neu hochladen.' })
+      ]));
+
       // Anfrage-Knopf
       var inq = el('input', { type: 'checkbox', id: 'w-inq' }); inq.checked = orig ? orig.inquiry !== false : true;
       d.appendChild(el('div', { class: 'a-section' }, [el('label', { class: 'check', for: 'w-inq' }, [inq, 'Knopf „Anfrage zu diesem Werk“ zeigen'])]));
@@ -1155,12 +1202,26 @@
       } }));
       actions.appendChild(el('span', { style: 'flex:1' }));
       actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Abbrechen', onclick: closeEditor }));
-      actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Übernehmen', onclick: function () {
+      actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Übernehmen', onclick: async function (ev) {
+        var btn = ev.currentTarget;
         try {
+          if (!imgs.length) throw new Error('Mindestens ein Bild wird gebraucht.');
+          // neue Bilder: Wasserzeichen jetzt einrechnen, wenn das Häkchen gesetzt ist
+          if (wmChk.checked && wmStyle() !== 'off') {
+            btn.disabled = true;
+            for (var i = 0; i < imgs.length; i++) {
+              if (imgs[i].blob && !imgs[i].wm) {
+                imgs[i].blob = await processImage(imgs[i].blob, true);
+                imgs[i].url = URL.createObjectURL(imgs[i].blob);
+                imgs[i].wm = true;
+              }
+            }
+          }
           applyWork(idx, { imgs: imgs, origFiles: origFiles, catSel: catSel, newCat: newCat, posSel: posSel, fTitle: fTitle, fDesc: fDesc, linkInputs: linkInputs, inq: inq,
-                           origin: originSel.value, forSale: originSel.value === 'original' && sale.checked });
+                           origin: originSel.value, forSale: originSel.value === 'original' && sale.checked, noWatermark: !wmChk.checked });
           closeEditor();
         } catch (e) { toast(e.message, 'err'); }
+        finally { btn.disabled = false; }
       } }));
       d.appendChild(actions);
     });
@@ -1240,6 +1301,7 @@
     work.inquiry = f.inq.checked;
     if (f.origin) work.origin = f.origin; else delete work.origin;
     if (f.forSale) work.forSale = true; else delete work.forSale;
+    if (f.noWatermark) work.noWatermark = true; else delete work.noWatermark;
     if (isNew) {
       if (f.posSel.value === 'start') st.content.works.unshift(work); else st.content.works.push(work);
     }

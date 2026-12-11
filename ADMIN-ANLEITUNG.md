@@ -98,6 +98,7 @@ Der Token ist dein Schlüssel. Er erlaubt dem Admin, **nur in deinem Repository 
 
 **Tab Portfolio → Wasserzeichen**
 - *Logo unten rechts*: dein vollständiges Logo (Zeichen + DANIEL LUCAS WORKS), automatisch weiss auf dunklen und schwarz auf hellen Stellen. *+ gross in der Mitte*: zusätzlich das Logo gross und sehr dezent in der Bildmitte (stärkerer Schutz). *Kein Wasserzeichen*. Die Logos liegen in images/watermark-white.svg und images/watermark-black.svg.
-- Gilt für neu hochgeladene Werk-Bilder. Mit dem Knopf „Auf … bestehende Bilder anwenden“ bekommen auch die alten Bilder eins (jedes nur einmal).
+- **Pro Werk entscheiden:** Im Werk-Editor gibt es das Häkchen „Wasserzeichen auf die Bilder dieses Werks“ (für Fotos und Mockups ausschalten). Es wird beim „Übernehmen“ eingerechnet.
+- **Bestehende Werke:** „Auf bestehende Werke anwenden …“ öffnet eine Liste mit Vorschaubildern. Häkchen = bekommt ein Wasserzeichen, abgewählt = merkt sich „kein Wasserzeichen“. Jedes Bild bekommt höchstens einmal eins.
 - Das Wasserzeichen wird **fest ins Bild gerechnet** und lässt sich nicht mehr entfernen. **Originale immer auf dem PC behalten.**
 - Online sind die Bilder höchstens 1600 px gross. Für ein scharfes A3-Poster braucht man etwa 3500 × 5000 px. Auch ohne Wasserzeichen wäre ein Druck davon also unscharf.
