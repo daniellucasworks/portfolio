@@ -369,7 +369,7 @@ window.CONTENT = {
       "file": "gerahmte-04.webp",
       "images": [
         "gerahmte-04-4.webp",
-        "gerahmte-04.webp",
+        "gerahmte-04-5.webp",
         "gerahmte-04-2.webp",
         "gerahmte-04-3.webp"
       ],
