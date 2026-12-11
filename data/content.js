@@ -63,9 +63,9 @@ window.CONTENT = {
     {
       "id": "illustration-03",
       "cat": "sticker",
-      "file": "illustration-03.webp",
+      "file": "illustration-03-2.webp",
       "images": [
-        "illustration-03-2.webp"
+        "illustration-03.webp"
       ],
       "title": {
         "de": "MacBook-Sticker: nachgezeichnet statt gekauft",
@@ -368,6 +368,8 @@ window.CONTENT = {
       "cat": "gerahmte",
       "file": "gerahmte-04.webp",
       "images": [
+        "gerahmte-04-4.webp",
+        "gerahmte-04.webp",
         "gerahmte-04-2.webp",
         "gerahmte-04-3.webp"
       ],
@@ -689,5 +691,9 @@ window.CONTENT = {
     ]
   },
   "testimonials": [],
-  "extras": {}
+  "extras": {
+    "googleReviewsUrl": "https://g.page/r/CeOvlCd0fCkBECE",
+    "googleWriteUrl": "https://g.page/r/CeOvlCd0fCkBECE/review",
+    "wishlistUrl": "https://www.amazon.de/hz/wishlist/ls/3FDORVZU8HDEZ?ref_=wl_share"
+  }
 };
