@@ -690,7 +690,27 @@ window.CONTENT = {
       "manga-03.webp"
     ]
   },
-  "testimonials": [],
+  "testimonials": [
+    {
+      "name": "Mara Afonso",
+      "project": {
+        "de": "",
+        "fr": "",
+        "en": ""
+      },
+      "stars": 5,
+      "text": {
+        "de": "Als junge Osteopathin am Anfang meiner Laufbahn habe ich mit Herrn Lucas meine Visitenkarten gestaltet, und es war die beste Erfahrung! Herr Lucas geht mit größter Aufmerksamkeit auf die Bedürfnisse und Wünsche seiner Kunden ein. Außerdem gibt er sehr gute professionelle Ratschläge, damit am Ende alles perfekt aussieht.\nIch bin mehr als zufrieden mit seiner Arbeit und kann ihn allen nur empfehlen, die einen guten Grafikdesigner für ihr Unternehmen suchen!",
+        "fr": "En tant que jeune ostéopathe en début de carrière, j’ai travaillé avec M. Lucas pour mes cartes de visite, et ce fut une super expérience ! M. Lucas accorde la plus grande attention aux besoins et aux envies de ses clients. Il donne aussi d’excellents conseils professionnels pour que tout soit parfait.\nJe suis plus que satisfaite de son travail et je ne peux que le recommander à toute personne qui cherche un bon graphiste pour son entreprise !",
+        "en": "As a new osteopath starting my career, I worked with Mr. Lucas for my business cards, and it was the best experience ! Mr. Lucas gives the utmost attention to his clients needs and wants. He also gives great profissional advise to make sure that everything looks perfect.\nI am more than satisfied with his work and I can only recommend it to further people who are looking for a great graphic designer for their businesses !"
+      },
+      "consent": true,
+      "visible": true,
+      "images": [],
+      "date": "2026-12-11",
+      "source": "google"
+    }
+  ],
   "extras": {
     "googleReviewsUrl": "https://g.page/r/CeOvlCd0fCkBECE",
     "googleWriteUrl": "https://g.page/r/CeOvlCd0fCkBECE/review",
