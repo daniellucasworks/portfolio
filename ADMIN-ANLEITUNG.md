@@ -71,3 +71,19 @@ Der Token ist dein Schlüssel. Er erlaubt dem Admin, **nur in deinem Repository 
 
 **Manga**
 - Die Manga-Bilder auf der Seite lassen sich jetzt antippen und gross ansehen (mit Pfeilen, Wischen und Zoom).
+
+## Entwürfe: später weitermachen
+
+**Automatisch (gleicher PC und Browser)**
+- Der Admin merkt sich jede Änderung sofort, auch ein halb ausgefülltes Formular (noch ohne „Übernehmen“) und den offenen Tab. Oben steht „Entwurf gespeichert um …“.
+- Öffnest du den Admin wieder, fragt er: „Du hast einen Entwurf“ → **Weitermachen** oder **Verwerfen**.
+- Ausnahme: Bilder, die du in einem Formular hinzugefügt, aber noch nicht mit „Übernehmen“ bestätigt hast, merkt er sich nicht. Darum vor dem Gehen kurz auf „Übernehmen“ drücken.
+
+**Auf jedem Gerät: „Entwurf speichern“**
+- Unten neben „Veröffentlichen“. Speichert alles auf GitHub (Branch `admin-entwurf`). Die Webseite ändert sich dabei **nicht**.
+- Am anderen Gerät einfach den Admin öffnen und anmelden → „Weitermachen“.
+- Vorher offene Formulare mit „Übernehmen“ abschliessen.
+
+**Nach „Veröffentlichen“** wird der Entwurf auf diesem Gerät gelöscht. Den Entwurf auf GitHub löscht der Admin nach einer Rückfrage.
+
+**Warnung „Die Webseite wurde geändert, nachdem dieser Entwurf gespeichert wurde“**: Dann hast du inzwischen an anderer Stelle veröffentlicht. Wenn du weitermachst und veröffentlichst, ersetzt der Entwurf diese neueren Änderungen. Im Zweifel lieber verwerfen.

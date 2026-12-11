@@ -94,3 +94,15 @@ body.admin .btn-outline:disabled { opacity: .5; cursor: default; }
 .a-pickitem img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 .a-pickitem span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-pickitem[aria-pressed="true"] { border-color: var(--orange); background: #3a2a25; }
+
+/* Entwürfe */
+.a-draft { color: var(--braise); font-weight: 600; }
+.a-warn { background: rgba(216, 76, 33, .15); border-left: 4px solid var(--orange); padding: 12px 14px; border-radius: 8px; }
+/* Handy: Tabs dürfen umbrechen, Veröffentlichen-Leiste stapelt sich sauber */
+.a-tabs { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .a-tabs button { padding: 8px 12px; font-size: 15px; }
+  .a-publish-inner { gap: 8px; }
+  .a-publish-inner span { flex: 1 1 100%; margin-right: 0; font-size: 15px; }
+  .a-publish-inner .btn { flex: 1 1 auto; padding-left: 12px; padding-right: 12px; }
+}
