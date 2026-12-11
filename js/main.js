@@ -414,7 +414,25 @@
 
   // --- Filter und Blättern ---
   var currentPage = 1;
-  function perPage() { return SITE.perPage > 0 ? SITE.perPage : 8; }
+  // Werke pro Seite = 2 volle Reihen (bei 5 Spalten 10, bei 4 Spalten 8),
+  // damit keine halb leere Reihe entsteht. Bei 1–2 Spalten (Handy) gilt SITE.perPage.
+  function gridColumns() {
+    var g = document.getElementById('gallery');
+    if (!g) return 0;
+    return getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length;
+  }
+  function perPage() {
+    var base = SITE.perPage > 0 ? SITE.perPage : 8;
+    var cols = gridColumns();
+    return cols >= 3 ? cols * 2 : base;
+  }
+  // Fenstergrösse ändert sich -> Spaltenzahl evtl. anders -> neu einteilen
+  var lastPer = 0;
+  window.addEventListener('resize', function () {
+    var per = perPage();
+    if (lastPer && per !== lastPer && works.length) render();
+    lastPer = per;
+  });
 
   // Werke der gewählten Kategorie
   function filteredWorks() {
@@ -424,7 +442,7 @@
   // Zeichnet das Raster neu: nur die Werke der aktuellen Seite sind sichtbar
   function render() {
     var list = filteredWorks();
-    var per = perPage();
+    var per = perPage(); lastPer = per;
     var pages = Math.max(1, Math.ceil(list.length / per));
     currentPage = Math.min(Math.max(1, currentPage), pages);
 

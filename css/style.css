@@ -35,7 +35,7 @@
   --font-title: 'Righteous', 'Trebuchet MS', system-ui, sans-serif;
   --font-text:  'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --maxw: 1280px;   /* maximale Breite des Inhalts */
+  --maxw: 1590px;   /* maximale Breite des Inhalts (1280 + 310: 5 Portfolio-Spalten à 286 px bei 1920er-Bildschirmen) */
 }
 
 /* ---------- 3. GRUNDLAGEN ---------- */
