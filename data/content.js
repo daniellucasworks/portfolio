@@ -105,8 +105,7 @@ window.CONTENT = {
       },
       "inquiry": true,
       "origin": "original",
-      "forSale": true,
-      "noWatermark": true
+      "forSale": true
     },
     {
       "id": "illustration-02",
@@ -134,8 +133,7 @@ window.CONTENT = {
       "origin": "original",
       "products": [
         "poster"
-      ],
-      "noWatermark": true
+      ]
     },
     {
       "id": "charakter-01",
@@ -783,6 +781,18 @@ window.CONTENT = {
     },
     "portfolio/gerahmte-06.webp": {
       "at": "2026-12-11T14:48:04.878Z"
+    },
+    "portfolio/illustration-01-2.webp": {
+      "at": "2026-12-11T21:03:37.649Z"
+    },
+    "portfolio/illustration-02-3.webp": {
+      "at": "2026-12-11T21:03:38.188Z"
+    },
+    "portfolio/charakter-01-6.webp": {
+      "at": "2026-12-11T21:03:38.546Z"
+    },
+    "portfolio/gerahmte-06-3.webp": {
+      "at": "2026-12-11T21:03:39.117Z"
     }
   },
   "watermark": "full",
@@ -824,6 +834,10 @@ window.CONTENT = {
     "portfolio/gerahmte-06-2.webp": true,
     "portfolio/sticker-01.webp": true,
     "portfolio/sticker-01-2.webp": true,
-    "portfolio/portrait-01.webp": true
+    "portfolio/portrait-01.webp": true,
+    "portfolio/illustration-02.webp": true,
+    "portfolio/gerahmte-01-2.webp": true,
+    "portfolio/gerahmte-03-3.webp": true,
+    "portfolio/portrait-01-2.webp": true
   }
 };
