@@ -716,5 +716,18 @@ window.CONTENT = {
     "googleReviewsUrl": "https://g.page/r/CeOvlCd0fCkBECE",
     "googleWriteUrl": "https://g.page/r/CeOvlCd0fCkBECE/review",
     "wishlistUrl": "https://www.amazon.de/hz/wishlist/ls/3FDORVZU8HDEZ?ref_=wl_share"
-  }
+  },
+  "watermarked": {
+    "portfolio/illustration-03-2.webp": true,
+    "portfolio/illustration-03.webp": true,
+    "portfolio/illustration-01.webp": true,
+    "portfolio/illustration-02.webp": true,
+    "portfolio/illustration-02-2.webp": true,
+    "portfolio/charakter-01.webp": true,
+    "portfolio/charakter-01-4.webp": true,
+    "portfolio/charakter-01-2.webp": true,
+    "portfolio/charakter-01-5.webp": true,
+    "portfolio/charakter-02.webp": true
+  },
+  "watermark": "full"
 };
