@@ -79,7 +79,8 @@ window.CONTENT = {
       },
       "links": {},
       "inquiry": true,
-      "origin": "fanart"
+      "origin": "fanart",
+      "noWatermark": true
     },
     {
       "id": "illustration-01",
@@ -104,7 +105,8 @@ window.CONTENT = {
       },
       "inquiry": true,
       "origin": "original",
-      "forSale": true
+      "forSale": true,
+      "noWatermark": true
     },
     {
       "id": "illustration-02",
@@ -155,7 +157,11 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/DfVW2lCRSDK/",
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Hitaro-Triggered--Kongo-no-Kokoro---Indimanga---DLW-1406321907"
       },
-      "inquiry": true
+      "inquiry": true,
+      "origin": "original",
+      "products": [
+        "tshirt"
+      ]
     },
     {
       "id": "charakter-02",
@@ -180,7 +186,8 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Classic-Spidey-pose---Ref.Drawing-1399119602?file=1"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "charakter-03",
@@ -202,7 +209,10 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/My-OC---Hitaro-since-2014-till-now-(2026)-1400625117"
       },
       "inquiry": true,
-      "noWatermark": true
+      "origin": "original",
+      "products": [
+        "poster"
+      ]
     },
     {
       "id": "charakter-04",
@@ -224,7 +234,10 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/My-OC---Hitaro-since-2014-till-now-(2026)-1400625117?file=2"
       },
       "inquiry": true,
-      "noWatermark": true
+      "origin": "original",
+      "products": [
+        "poster"
+      ]
     },
     {
       "id": "branding-01",
@@ -245,7 +258,8 @@ window.CONTENT = {
         "behance": "https://www.behance.net/gallery/256918037/Carte-de-visite-ID-visuelle-Mme-Afonso-M-Ostopathe"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "client"
     },
     {
       "id": "branding-02",
@@ -266,7 +280,8 @@ window.CONTENT = {
       },
       "links": {},
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "client"
     },
     {
       "id": "poster-01",
@@ -287,7 +302,8 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/260730-Shoto-1390034333"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "poster-02",
@@ -309,7 +325,8 @@ window.CONTENT = {
         "artstation": "https://www.artstation.com/daniellucas8"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "gerahmte-01",
@@ -330,7 +347,8 @@ window.CONTENT = {
       },
       "links": {},
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "gerahmte-02",
@@ -357,7 +375,8 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Dragon-Ball-Super-Manga-Cover-1411427332"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "gerahmte-03",
@@ -379,7 +398,8 @@ window.CONTENT = {
       },
       "links": {},
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "gerahmte-04",
@@ -406,7 +426,8 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Christmas-Stitch-Stainedglass-effect--dryart-1407768271"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "gerahmte-05",
@@ -435,7 +456,8 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/DUMOyyQimRT/?img_index=1"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "gerahmte-06",
@@ -457,7 +479,10 @@ window.CONTENT = {
       },
       "links": {},
       "inquiry": true,
-      "noWatermark": true
+      "origin": "original",
+      "products": [
+        "poster"
+      ]
     },
     {
       "id": "sticker-01",
@@ -480,7 +505,8 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/DVyhvdwivNF/"
       },
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "fanart"
     },
     {
       "id": "portrait-01",
@@ -501,7 +527,8 @@ window.CONTENT = {
       },
       "links": {},
       "inquiry": true,
-      "noWatermark": true
+      "noWatermark": true,
+      "origin": "original"
     }
   ],
   "services": [
@@ -740,16 +767,60 @@ window.CONTENT = {
     "wishlistUrl": "https://www.amazon.de/hz/wishlist/ls/3FDORVZU8HDEZ?ref_=wl_share"
   },
   "watermarked": {
-    "portfolio/illustration-03-2.webp": true,
-    "portfolio/illustration-03.webp": true,
     "portfolio/illustration-01.webp": true,
     "portfolio/illustration-02.webp": true,
     "portfolio/illustration-02-2.webp": true,
-    "portfolio/charakter-01.webp": true,
-    "portfolio/charakter-01-4.webp": true,
     "portfolio/charakter-01-2.webp": true,
     "portfolio/charakter-01-5.webp": true,
-    "portfolio/charakter-02.webp": true
+    "portfolio/charakter-03.webp": {
+      "at": "2026-12-11T14:48:03.266Z"
+    },
+    "portfolio/charakter-04.webp": {
+      "at": "2026-12-11T14:48:03.902Z"
+    },
+    "portfolio/gerahmte-06.webp": {
+      "at": "2026-12-11T14:48:04.878Z"
+    }
   },
-  "watermark": "full"
+  "watermark": "full",
+  "noWatermarkFiles": {
+    "portfolio/illustration-03-2.webp": true,
+    "portfolio/illustration-03.webp": true,
+    "portfolio/charakter-01.webp": true,
+    "portfolio/charakter-01-4.webp": true,
+    "portfolio/charakter-02.webp": true,
+    "portfolio/charakter-02-2.webp": true,
+    "portfolio/charakter-02-3.webp": true,
+    "portfolio/branding-01.webp": true,
+    "portfolio/branding-02.webp": true,
+    "portfolio/branding-02-2.webp": true,
+    "portfolio/poster-01.webp": true,
+    "portfolio/poster-02.webp": true,
+    "portfolio/gerahmte-01.webp": true,
+    "portfolio/gerahmte-02-2.webp": true,
+    "portfolio/gerahmte-02.webp": true,
+    "portfolio/gerahmte-02-3.webp": true,
+    "portfolio/gerahmte-02-4.webp": true,
+    "portfolio/gerahmte-02-5.webp": true,
+    "portfolio/gerahmte-02-6.webp": true,
+    "portfolio/gerahmte-03.webp": true,
+    "portfolio/gerahmte-03-2.webp": true,
+    "portfolio/gerahmte-04.webp": true,
+    "portfolio/gerahmte-04-4.webp": true,
+    "portfolio/gerahmte-04-5.webp": true,
+    "portfolio/gerahmte-04-2.webp": true,
+    "portfolio/gerahmte-04-3.webp": true,
+    "portfolio/gerahmte-05.webp": true,
+    "portfolio/gerahmte-05-2.webp": true,
+    "portfolio/gerahmte-05-3.webp": true,
+    "portfolio/gerahmte-05-4.webp": true,
+    "portfolio/gerahmte-05-5.webp": true,
+    "portfolio/gerahmte-05-6.webp": true,
+    "portfolio/gerahmte-05-7.webp": true,
+    "portfolio/gerahmte-05-8.webp": true,
+    "portfolio/gerahmte-06-2.webp": true,
+    "portfolio/sticker-01.webp": true,
+    "portfolio/sticker-01-2.webp": true,
+    "portfolio/portrait-01.webp": true
+  }
 };
