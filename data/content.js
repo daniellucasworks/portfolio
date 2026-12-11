@@ -87,7 +87,7 @@ window.CONTENT = {
       "cat": "illustration",
       "file": "illustration-01.webp",
       "images": [
-        "illustration-01.webp"
+        "illustration-01-2.webp"
       ],
       "title": {
         "de": "Böse Seelen absorbierender Gargoyle",
@@ -113,7 +113,7 @@ window.CONTENT = {
       "cat": "illustration",
       "file": "illustration-02.webp",
       "images": [
-        "illustration-02.webp",
+        "illustration-02-3.webp",
         "illustration-02-2.webp"
       ],
       "title": {
@@ -143,7 +143,7 @@ window.CONTENT = {
       "file": "charakter-01.webp",
       "images": [
         "charakter-01-4.webp",
-        "charakter-01.webp",
+        "charakter-01-6.webp",
         "charakter-01-2.webp",
         "charakter-01-5.webp"
       ],
@@ -337,7 +337,7 @@ window.CONTENT = {
       "cat": "gerahmte",
       "file": "gerahmte-01.webp",
       "images": [
-        "gerahmte-01.webp"
+        "gerahmte-01-2.webp"
       ],
       "title": {
         "de": "UV-Painting: Goku Super-Saiyajin",
@@ -388,7 +388,7 @@ window.CONTENT = {
       "file": "gerahmte-03.webp",
       "images": [
         "gerahmte-03-2.webp",
-        "gerahmte-03.webp"
+        "gerahmte-03-3.webp"
       ],
       "title": {
         "de": "SSJ3 Goku Rosé",
@@ -469,7 +469,7 @@ window.CONTENT = {
       "file": "gerahmte-06.webp",
       "images": [
         "gerahmte-06-2.webp",
-        "gerahmte-06.webp"
+        "gerahmte-06-3.webp"
       ],
       "title": {
         "de": "Fröhlicher Cartoon Nicolaus",
@@ -517,7 +517,7 @@ window.CONTENT = {
       "cat": "portrait",
       "file": "portrait-01.webp",
       "images": [
-        "portrait-01.webp"
+        "portrait-01-2.webp"
       ],
       "title": {
         "de": "Unsere Doggies ❤️",

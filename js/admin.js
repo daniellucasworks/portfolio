@@ -1363,8 +1363,9 @@
     f.imgs.forEach(function (im, i) {
       if (!im.file) {
         im.file = i === 0 ? work.id + '.webp' : work.id + '-' + (++extraMax) + '.webp';
-        // falls der Name schon belegt ist (z. B. Titelbild getauscht), nächste freie Nummer
-        while (used[im.file] && i > 0) im.file = work.id + '-' + (++extraMax) + '.webp';
+        // Name schon belegt (z. B. neues Foto an Platz 1 gezogen, das alte Titelbild heisst noch work.id.webp)?
+        // -> nächste freie Nummer. Früher galt das nicht für Platz 1, dadurch wurde das alte Titelbild überschrieben.
+        while (used[im.file]) im.file = work.id + '-' + (++extraMax) + '.webp';
         used[im.file] = true;
       }
       if (im.blob) {
@@ -1376,6 +1377,8 @@
     var keep = {}; f.imgs.forEach(function (im) { keep[im.file] = true; });
     f.origFiles.forEach(function (fn) { if (!keep[fn]) { queueDelete('images/portfolio/' + fn); delete st.content.watermarked['portfolio/' + fn]; delete st.content.noWatermarkFiles['portfolio/' + fn]; } });
 
+    // Sicherheitsnetz: dieselbe Datei nie zweimal im selben Werk
+    var seenF = {}; f.imgs = f.imgs.filter(function (im) { if (seenF[im.file]) return false; seenF[im.file] = true; return true; });
     work.file = f.imgs[0].file;
     work.images = f.imgs.slice(1).map(function (im) { return im.file; });
     work.title = f.fTitle.getAll();
