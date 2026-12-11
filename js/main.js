@@ -686,6 +686,21 @@
     a.hidden = !ok;
     return ok;
   }
+  // Datum einer Bewertung: "vor 3 Tagen" (bis 1 Jahr), sonst "11. Dez. 2026"
+  function reviewWhen(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    var d = new Date(iso + 'T12:00:00'), now = new Date();
+    var days = Math.max(0, Math.round((now - d) / 86400000));
+    var full = d.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+    var text = full;
+    try {
+      var rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+      if (days < 7) text = rtf.format(-days, 'day');
+      else if (days < 30) text = rtf.format(-Math.floor(days / 7), 'week');
+      else if (days < 365) text = rtf.format(-Math.floor(days / 30), 'month');
+    } catch (e) { /* alter Browser: volles Datum */ }
+    return { days: days, text: text, full: full };
+  }
   function buildTestimonials() {
     var sec = document.getElementById('testimonials');
     var box = document.getElementById('quotes');
@@ -696,15 +711,59 @@
     box.textContent = '';
     list.forEach(function (q) {
       var c = document.createElement('figure'); c.className = 'quote';
+      var fromGoogle = q.source === 'google';
+
+      // Kopf: Profilbild (oder Anfangsbuchstabe), Name, Projekt, Quelle
+      var head = document.createElement('div'); head.className = 'quote-head';
+      var av = document.createElement('span'); av.className = 'quote-avatar'; av.setAttribute('aria-hidden', 'true');
+      if (q.avatar) {
+        var ai = document.createElement('img'); ai.src = 'images/' + q.avatar; ai.alt = ''; ai.loading = 'lazy'; av.appendChild(ai);
+      } else av.textContent = (q.name || '?').trim().charAt(0).toUpperCase();
+      head.appendChild(av);
+      var who = document.createElement('div'); who.className = 'quote-who';
+      var name = document.createElement('strong'); name.textContent = q.name || ''; who.appendChild(name);
+      var proj = pick(q.project);
+      if (proj) { var sp = document.createElement('span'); sp.textContent = proj; who.appendChild(sp); }
+      head.appendChild(who);
+      if (fromGoogle) {
+        var src = document.createElement(isHttp(EXTRAS.googleReviewsUrl) ? 'a' : 'span');
+        src.className = 'quote-source'; src.textContent = t('testimonials.via');
+        if (src.tagName === 'A') { src.href = EXTRAS.googleReviewsUrl; src.target = '_blank'; src.rel = 'noopener'; }
+        head.appendChild(src);
+      }
+      c.appendChild(head);
+
+      // Sterne, Datum, "Neu"
+      var rate = document.createElement('div'); rate.className = 'quote-rating';
       var stars = Math.max(0, Math.min(5, parseInt(q.stars, 10) || 0));
       if (stars) {
-        var s = document.createElement('p'); s.className = 'stars';
-        s.setAttribute('role', 'img');
-        s.setAttribute('aria-label', t('testimonials.stars').replace('{n}', stars));
-        s.textContent = '★★★★★'.slice(0, stars) + '☆☆☆☆☆'.slice(0, 5 - stars);
-        c.appendChild(s);
+        var st = document.createElement('span'); st.className = 'stars';
+        st.setAttribute('role', 'img');
+        st.setAttribute('aria-label', t('testimonials.stars').replace('{n}', stars));
+        st.textContent = '★★★★★'.slice(0, stars) + '☆☆☆☆☆'.slice(0, 5 - stars);
+        rate.appendChild(st);
       }
-      var bq = document.createElement('blockquote'); bq.textContent = pick(q.text); c.appendChild(bq);
+      var when = reviewWhen(q.date);
+      if (when) {
+        var tm = document.createElement('time'); tm.dateTime = q.date; tm.textContent = when.text; tm.title = when.full;
+        rate.appendChild(tm);
+        if (when.days <= 30) { var nw = document.createElement('span'); nw.className = 'quote-new'; nw.textContent = t('testimonials.new'); rate.appendChild(nw); }
+      }
+      c.appendChild(rate);
+
+      // Text, bei langen Texten gekürzt mit "Mehr lesen"
+      var bq = document.createElement('blockquote'); bq.className = 'is-clamped'; bq.textContent = pick(q.text); c.appendChild(bq);
+      var more = document.createElement('button'); more.type = 'button'; more.className = 'quote-more'; more.hidden = true;
+      more.textContent = t('testimonials.more');
+      more.addEventListener('click', function () {
+        var open = bq.classList.toggle('is-clamped') === false;
+        more.textContent = t(open ? 'testimonials.less' : 'testimonials.more');
+        more.setAttribute('aria-expanded', String(open));
+      });
+      more.setAttribute('aria-expanded', 'false');
+      c.appendChild(more);
+      requestAnimationFrame(function () { if (bq.scrollHeight > bq.clientHeight + 2) more.hidden = false; else bq.classList.remove('is-clamped'); });
+
       // Fotos zur Bewertung: antippen = Grossansicht
       var imgs = (q.images || []).map(function (f) { return 'images/' + f; });
       if (imgs.length) {
@@ -721,11 +780,6 @@
         });
         c.appendChild(row);
       }
-      var cap = document.createElement('figcaption');
-      var name = document.createElement('strong'); name.textContent = q.name || ''; cap.appendChild(name);
-      var proj = pick(q.project);
-      if (proj) { var sp = document.createElement('span'); sp.textContent = proj; cap.appendChild(sp); }
-      c.appendChild(cap);
       box.appendChild(c);
     });
     box.hidden = !list.length;
