@@ -94,7 +94,7 @@ Der Token ist dein Schlüssel. Er erlaubt dem Admin, **nur in deinem Repository 
 
 **Werk bearbeiten → Herkunft**
 - *Eigene Kreation*, *Fan-Art* oder *Kundenauftrag*: erscheint als Schild auf dem Bild und in der Grossansicht (mit kurzem Hinweis, z. B. dass Fan-Art nicht zu kaufen ist).
-- *Als Poster erhältlich* (nur bei eigenen Kreationen): Schild „Als Poster erhältlich“, und der Knopf in der Grossansicht heisst „Als Poster anfragen“ (Formular mit A4/A3). **Erst einschalten, wenn du verkaufen darfst.**
+- *Erhältlich als* (nur bei eigenen Kreationen): Poster, Sticker, Tasse, Sketchbook, T-Shirt ankreuzen. Ein Produkt → Schild „Als Poster erhältlich“ und Knopf „Als Poster anfragen“; mehrere → „Auf Produkten erhältlich“ / „Als Produkt anfragen“, die Grossansicht nennt alle. Ist Poster dabei, zeigt das Formular A4/A3. **Erst ankreuzen, wenn du verkaufen darfst.**
 
 **Tab Portfolio → Wasserzeichen**
 - *Logo unten rechts*: dein vollständiges Logo (Zeichen + DANIEL LUCAS WORKS), automatisch weiss auf dunklen und schwarz auf hellen Stellen. *+ gross in der Mitte*: zusätzlich das Logo gross und sehr dezent in der Bildmitte (stärkerer Schutz). *Kein Wasserzeichen*. Die Logos liegen in images/watermark-white.svg und images/watermark-black.svg.

@@ -282,7 +282,11 @@
       // Liste aus data/content.js: Reihenfolge, Zusatzbilder usw. stehen dort (Admin pflegt sie)
       works = CONTENT.works.map(function (c) {
         var w = { id: c.id, cat: c.cat, url: 'images/portfolio/' + c.file, inquiry: c.inquiry !== false,
-                  origin: c.origin || '', forSale: c.origin === 'original' && c.forSale === true };
+                  origin: c.origin || '' };
+        // Produkte (nur eigene Kreationen): Poster, Sticker, Tasse, Sketchbook, T-Shirt. Alt: forSale = Poster
+        var prods = Array.isArray(c.products) ? c.products : (c.forSale ? ['poster'] : []);
+        w.products = c.origin === 'original' ? prods.filter(function (x) { return PRODUCTS.indexOf(x) !== -1; }) : [];
+        w.forSale = w.products.length > 0;
         w.images = [w.url].concat((c.images || []).map(function (f) { return 'images/portfolio/' + f; }));
         w.extrasPromise = Promise.resolve(w.images);
         return w;
@@ -397,6 +401,14 @@
     works.forEach(loadExtras);        // Zusatzbilder suchen (für das "1/3"-Zeichen)
   }
 
+  var PRODUCTS = ['poster', 'sticker', 'mug', 'sketchbook', 'tshirt'];
+  // "Poster, Sticker und Tasse" in der aktuellen Sprache
+  function productList(list) {
+    var names = list.map(function (x) { return t('product.' + x); });
+    if (names.length < 2) return names.join('');
+    return names.slice(0, -1).join(', ') + ' ' + t('product.and') + ' ' + names[names.length - 1];
+  }
+
   // Kennzeichnungs-Schilder eines Werks (Raster + Grossansicht)
   function fillWorkTags(box, w) {
     box.textContent = '';
@@ -405,7 +417,8 @@
       box.appendChild(a);
     }
     if (w.forSale) {
-      var b = document.createElement('span'); b.className = 'tag tag-sale'; b.textContent = t('origin.forsale');
+      var b = document.createElement('span'); b.className = 'tag tag-sale';
+      b.textContent = w.products.length === 1 ? t('origin.forsale.one').replace('{p}', t('product.' + w.products[0])) : t('origin.forsale.many');
       box.appendChild(b);
     }
   }
@@ -847,12 +860,13 @@
     tags.hidden = !tags.children.length;
     var note = document.getElementById('lb-origin-note');
     var nk = w.forSale ? 'origin.note.forsale' : (w.origin === 'fanart' ? 'origin.note.fanart' : (w.origin === 'client' ? 'origin.note.client' : ''));
-    note.textContent = nk ? t(nk) : '';
+    note.textContent = nk ? t(nk).replace('{p}', w.forSale ? productList(w.products) : '') : '';
     note.hidden = !nk;
 
     // Knopf "Anfrage zu diesem Werk" (bei Postern: "Als Poster anfragen")
     var inq = document.getElementById('lb-inquire');
-    inq.textContent = t(w.forSale ? 'lightbox.inquire.poster' : 'lightbox.inquire');
+    inq.textContent = !w.forSale ? t('lightbox.inquire')
+      : w.products.length === 1 ? t('lightbox.inquire.one').replace('{p}', t('product.' + w.products[0])) : t('lightbox.inquire.many');
     inq.hidden = w.inquiry === false;
   }
 
@@ -1050,10 +1064,19 @@
     document.getElementById('lb-inquire').addEventListener('click', function () {
       var w = openWork;
       var subject = w ? (captionFor(w) || catLabel(w.cat)) : '';
-      if (w && w.forSale) subject = t('origin.poster.subject').replace('{t}', subject);
+      var svc = null;
+      if (w && w.forSale) {
+        var pn = w.products.length === 1 ? t('product.' + w.products[0]) : t('product.subject');
+        subject = pn.charAt(0).toUpperCase() + pn.slice(1) + ': ' + subject;
+        // Format A4/A3 nur, wenn Poster dabei ist; Beispieltext nennt die möglichen Produkte
+        svc = { formats: w.products.indexOf('poster') !== -1,
+                formHint: { de: '', fr: '', en: '' } };
+        svc.formHint[lang] = w.products.length === 1 ? t('product.hint.one').replace('{p}', t('product.' + w.products[0]))
+                                                    : t('product.hint').replace('{p}', productList(w.products));
+      }
       box.close();
       document.getElementById('contact').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      prefillInquiry(subject, w && w.forSale ? { formats: true } : null);   // Poster: Format A4/A3 wählbar
+      prefillInquiry(subject, svc);
     });
     box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
 

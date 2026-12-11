@@ -1173,13 +1173,21 @@
         el('option', { value: 'client', text: 'Kundenauftrag (gehört dem Kunden)' })
       ]);
       originSel.value = (orig && orig.origin) || '';
-      var sale = el('input', { type: 'checkbox', id: 'w-sale' }); sale.checked = !!(orig && orig.forSale);
-      var saleRow = el('label', { class: 'check', for: 'w-sale' }, [sale, 'Als Poster erhältlich (Schild „Als Poster erhältlich“ + Knopf „Als Poster anfragen“)']);
+      // Produkte, auf denen es dieses Motiv gibt (nur eigene Kreationen)
+      var PRODUCT_NAMES = { poster: 'Poster (A4 / A3)', sticker: 'Sticker', mug: 'Tasse', sketchbook: 'Sketchbook (A5)', tshirt: 'T-Shirt' };
+      var curProducts = orig ? (Array.isArray(orig.products) ? orig.products : (orig.forSale ? ['poster'] : [])) : [];
+      var prodChecks = {};
+      var saleRow = el('div', { class: 'a-products' }, [el('p', { class: 'a-hint', text: 'Erhältlich als (Schild auf dem Bild + Knopf „Als … anfragen“):' })]);
+      Object.keys(PRODUCT_NAMES).forEach(function (k) {
+        var c = el('input', { type: 'checkbox', id: 'w-prod-' + k }); c.checked = curProducts.indexOf(k) !== -1;
+        prodChecks[k] = c;
+        saleRow.appendChild(el('label', { class: 'check', for: 'w-prod-' + k }, [c, PRODUCT_NAMES[k]]));
+      });
       function syncSale() { saleRow.hidden = originSel.value !== 'original'; }
       originSel.addEventListener('change', syncSale); syncSale();
       d.appendChild(el('div', { class: 'a-section' }, [
         el('h3', { text: 'Herkunft' }),
-        el('p', { class: 'a-hint', text: 'Erscheint als Schild auf dem Bild. „Als Poster erhältlich“ erst einschalten, wenn du verkaufen darfst (Genehmigung des Arbeitgebers).' }),
+        el('p', { class: 'a-hint', text: 'Erscheint als Schild auf dem Bild. Produkte erst ankreuzen, wenn du verkaufen darfst (Genehmigung des Arbeitgebers).' }),
         el('label', { for: 'w-origin', text: 'Was ist das für ein Werk?' }), originSel, saleRow
       ]));
 
@@ -1218,7 +1226,8 @@
             }
           }
           applyWork(idx, { imgs: imgs, origFiles: origFiles, catSel: catSel, newCat: newCat, posSel: posSel, fTitle: fTitle, fDesc: fDesc, linkInputs: linkInputs, inq: inq,
-                           origin: originSel.value, forSale: originSel.value === 'original' && sale.checked, noWatermark: !wmChk.checked });
+                           origin: originSel.value, noWatermark: !wmChk.checked,
+                           products: originSel.value === 'original' ? Object.keys(prodChecks).filter(function (k) { return prodChecks[k].checked; }) : [] });
           closeEditor();
         } catch (e) { toast(e.message, 'err'); }
         finally { btn.disabled = false; }
@@ -1300,7 +1309,8 @@
     work.links = links;
     work.inquiry = f.inq.checked;
     if (f.origin) work.origin = f.origin; else delete work.origin;
-    if (f.forSale) work.forSale = true; else delete work.forSale;
+    delete work.forSale;   // alt, ersetzt durch products
+    if (f.products && f.products.length) work.products = f.products; else delete work.products;
     if (f.noWatermark) work.noWatermark = true; else delete work.noWatermark;
     if (isNew) {
       if (f.posSel.value === 'start') st.content.works.unshift(work); else st.content.works.push(work);
