@@ -106,3 +106,31 @@ body.admin .btn-outline:disabled { opacity: .5; cursor: default; }
   .a-publish-inner span { flex: 1 1 100%; margin-right: 0; font-size: 15px; }
   .a-publish-inner .btn { flex: 1 1 auto; padding-left: 12px; padding-right: 12px; }
 }
+
+/* Kopfzeile: am Computer wie bisher, am Handy Burger-Menü */
+.a-menu { display: contents; }
+.a-burger, .a-current { display: none; }
+.a-draft { order: 1; }
+.a-bar-right { order: 2; }
+@media (max-width: 700px) {
+  .a-bar-inner { gap: 6px 12px; }
+  .a-current { display: inline; font-weight: 700; color: var(--gris); font-size: 16px; }
+  .a-burger {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 5px;
+    margin-left: auto; width: 48px; height: 48px; padding: 12px; border-radius: 12px;
+    border: 2px solid var(--graphite); background: transparent; cursor: pointer;
+  }
+  .a-burger span { display: block; height: 2px; background: var(--blanc, #fff); border-radius: 2px; transition: transform .2s, opacity .2s; }
+  .menu-open .a-burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .menu-open .a-burger span:nth-child(2) { opacity: 0; }
+  .menu-open .a-burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .a-menu { display: none; order: 3; flex: 1 1 100%; flex-direction: column; gap: 14px; padding: 8px 0 12px; }
+  .menu-open .a-menu { display: flex; }
+  .a-tabs { flex-direction: column; gap: 8px; }
+  .a-tabs button { width: 100%; text-align: left; padding: 14px 16px; font-size: 17px; }
+  .a-bar-right { margin-left: 0; gap: 4px 16px; }
+  .a-draft { order: 4; flex: 1 1 100%; font-size: 13px; }
+  .a-draft:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .a-burger span { transition: none; } }
+.a-draft:empty { display: none; }

@@ -37,7 +37,8 @@
     q: '', sort: 'site', page: 1, svcView: 'blocks', svcFilter: 'all',
     // Entwürfe: welcher Editor offen ist (zum Wiederherstellen), Startwerte des Editors,
     // Sperre bis zur Entscheidung "Weitermachen/Verwerfen", gibt es einen Entwurf auf GitHub?
-    editorRef: null, editorInit: null, draftHold: false, remoteDraft: false
+    editorRef: null, editorInit: null, draftHold: false, remoteDraft: false,
+    edImgs: [], edImgInit: null   // Bilderlisten im offenen Editor (für Entwürfe)
   };
 
   /* ------------------------------ kleine Helfer ------------------------------ */
@@ -347,6 +348,8 @@
   /* ------------------------------ Seite zeichnen ------------------------------ */
   function render() {
     document.querySelectorAll('.a-tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === st.tab)); });
+    var cur = document.querySelector('.a-tabs button[data-tab="' + st.tab + '"]');
+    $('a-current').textContent = cur ? cur.textContent : '';
     var p = $('panel'); p.textContent = '';
     if (st.tab === 'portfolio') renderPortfolio(p); else if (st.tab === 'services') renderServices(p);
     else if (st.tab === 'extras') renderExtras(p); else renderPage(p);
@@ -778,7 +781,9 @@
         ]));
       });
       if (items.length < cfg.max) box.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: '+ Bild hinzufügen', onclick: function () { replaceAt = -1; fileIn.click(); } }));
+      scheduleDraftSave();
     }
+    registerEdImgs(items, draw);
     fileIn.addEventListener('change', async function () {
       var f = fileIn.files[0]; fileIn.value = '';
       if (!f) return;
@@ -854,9 +859,31 @@
   /* ------------------------------ Editor: Werk ------------------------------ */
   function openEditor(build) {
     var d = $('editor'); d.textContent = '';
+    st.edImgs = [];
     build(d);
+    // In Formularen (nicht im Entwurf-Hinweis): Entwurf direkt aus dem Formular auf GitHub speichern
+    var act = d.querySelector('.a-actions');
+    if (act && st.editorRef) act.insertBefore(el('button', { type: 'button', class: 'btn btn-outline btn-small a-draft-btn',
+      title: 'Speichert alles (auch dieses Formular) auf GitHub, ohne die Webseite zu ändern',
+      text: 'Entwurf speichern', onclick: saveRemoteDraft }), act.firstChild);
     if (!d.open) d.showModal();
     st.editorInit = editorValues();   // Startwerte: nur echte Änderungen kommen in den Entwurf
+    st.edImgInit = JSON.stringify(editorImages());
+  }
+  // Eine Bilderliste im offenen Editor anmelden (items = [{file, blob, url}], redraw = neu zeichnen)
+  function registerEdImgs(items, redraw) { st.edImgs.push({ items: items, redraw: redraw }); }
+  var blobSeq = 0;
+  function blobKey(blob) { if (!blob._dk) blob._dk = Date.now().toString(36) + '-' + (++blobSeq); return blob._dk; }
+  function editorImages() {
+    return st.edImgs.map(function (l) {
+      return l.items.map(function (im) { return { file: im.file || null, key: im.blob ? blobKey(im.blob) : null, url: im.blob ? null : im.url }; });
+    });
+  }
+  function editorBlobs() {   // { 'editor/<key>': Blob } aller neuen Bilder im offenen Editor
+    var out = {};
+    if (!$('editor').open || !st.editorRef) return out;
+    st.edImgs.forEach(function (l) { l.items.forEach(function (im) { if (im.blob) out['editor/' + blobKey(im.blob)] = im.blob; }); });
+    return out;
   }
   function closeEditor() { var d = $('editor'); if (d.open) d.close(); }
 
@@ -899,7 +926,9 @@
       var fileIn = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
       var replaceIn = el('input', { type: 'file', accept: 'image/*', hidden: true });
       var replaceIdx = 0;
+      registerEdImgs(imgs, function () { drawImgs(); });
       function drawImgs() {
+        scheduleDraftSave();
         imgBox.textContent = '';
         imgs.forEach(function (im, i) {
           imgBox.appendChild(el('div', { class: 'a-img' }, [
@@ -1199,9 +1228,9 @@
   }
   function editorSnapshot() {
     if (!$('editor').open || !st.editorRef) return null;
-    var vals = editorValues();
-    if (JSON.stringify(vals) === JSON.stringify(st.editorInit)) return null;   // nichts geändert
-    return { ref: st.editorRef, vals: vals };
+    var vals = editorValues(), imgs = editorImages();
+    if (JSON.stringify(vals) === JSON.stringify(st.editorInit) && JSON.stringify(imgs) === st.edImgInit) return null;   // nichts geändert
+    return { ref: st.editorRef, vals: vals, imgs: imgs };
   }
   function draftPayload() {
     var ed = editorSnapshot();
@@ -1241,12 +1270,13 @@
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(p)); }
     catch (e) { draftStatus('Entwurf zu gross für dieses Gerät – bitte „Entwurf speichern“ (GitHub) nutzen'); return; }
     try {
-      var paths = Object.keys(st.newFiles);
+      var want = Object.assign({}, st.newFiles, p.editor ? editorBlobs() : {});
+      var paths = Object.keys(want);
       for (var i = 0; i < paths.length; i++) {
-        var path = paths[i], blob = st.newFiles[path];
+        var path = paths[i], blob = want[path];
         if (idbSaved[path] !== blob) { await idbDo('readwrite', function (os) { return os.put(blob, path); }); idbSaved[path] = blob; }
       }
-      var old = Object.keys(idbSaved).filter(function (k) { return !st.newFiles[k]; });
+      var old = Object.keys(idbSaved).filter(function (k) { return !want[k]; });
       for (var j = 0; j < old.length; j++) { var k = old[j]; await idbDo('readwrite', function (os) { return os.delete(k); }); delete idbSaved[k]; }
     } catch (e) { draftStatus('Entwurf gespeichert, aber neue Bilder nicht (Browser erlaubt es nicht)'); return; }
     draftStatus('Entwurf gespeichert um ' + hhmm(p.savedAt));
@@ -1280,6 +1310,12 @@
       for (var i = 0; i < p.newFiles.length; i++) {
         var b = await gh(repoPath('/git/blobs'), { method: 'POST', body: { content: await blobToB64(st.newFiles[p.newFiles[i]]), encoding: 'base64' } });
         tree.push({ path: 'drafts/' + p.newFiles[i], mode: '100644', type: 'blob', sha: b.sha });
+      }
+      var eb = p.editor ? editorBlobs() : {};
+      var ek = Object.keys(eb);
+      for (var j = 0; j < ek.length; j++) {
+        var b2 = await gh(repoPath('/git/blobs'), { method: 'POST', body: { content: await blobToB64(eb[ek[j]]), encoding: 'base64' } });
+        tree.push({ path: 'drafts/' + ek[j], mode: '100644', type: 'blob', sha: b2.sha });
       }
       var jb = await gh(repoPath('/git/blobs'), { method: 'POST', body: { content: textToB64(JSON.stringify(p)), encoding: 'base64' } });
       tree.push({ path: 'drafts/draft.json', mode: '100644', type: 'blob', sha: jb.sha });
@@ -1347,7 +1383,10 @@
       var bits = [];
       if (dr.newFiles && dr.newFiles.length) bits.push(dr.newFiles.length + ' neue(s) Bild(er)');
       if (dr.delFiles && dr.delFiles.length) bits.push(dr.delFiles.length + ' gelöschte(s) Bild(er)');
-      if (dr.editor) bits.push('ein angefangenes Formular (' + editorLabel(dr.editor.ref) + '), das wieder geöffnet wird');
+      if (dr.editor) {
+        var nImg = 0; (dr.editor.imgs || []).forEach(function (l) { l.forEach(function (x) { if (x.key) nImg++; }); });
+        bits.push('ein angefangenes Formular (' + editorLabel(dr.editor.ref) + (nImg ? ', mit ' + nImg + ' neuem Bild' + (nImg > 1 ? 'ern' : '') : '') + '), das wieder geöffnet wird');
+      }
       if (bits.length) d.appendChild(el('p', { class: 'a-hint', text: 'Dabei: ' + bits.join(', ') + '.' }));
       if (other) d.appendChild(el('p', { class: 'a-hint', text: 'Es gibt noch einen älteren Entwurf (' +
         (other.source === 'local' ? 'auf diesem Gerät' : 'auf GitHub') + ', ' + niceDate(other.savedAt) + '). Geladen wird der neuere.' }));
@@ -1379,23 +1418,36 @@
       } catch (e) { blob = null; }
       if (blob) { files[path] = blob; urls[path] = URL.createObjectURL(blob); } else missing++;
     }
+    var edBlobs = {};
+    if (dr.editor && dr.editor.imgs) {
+      var keys = [];
+      dr.editor.imgs.forEach(function (l) { l.forEach(function (x) { if (x.key) keys.push('editor/' + x.key); }); });
+      for (var k = 0; k < keys.length; k++) {
+        var eb = null;
+        try {
+          if (dr.source === 'local') eb = await idbDo('readonly', function (os) { return os.get(keys[k]); });
+          else eb = await fetchRemoteBlob(keys[k]);
+        } catch (e) { eb = null; }
+        if (eb) { eb._dk = keys[k].slice(7); edBlobs[keys[k]] = eb; } else missing++;
+      }
+    }
     st.content = dr.content;
     st.newFiles = files; st.urls = urls;
     st.delFiles = {}; (dr.delFiles || []).forEach(function (p) { st.delFiles[p] = true; });
-    if (dr.source === 'local') idbSaved = Object.assign({}, files);
+    if (dr.source === 'local') idbSaved = Object.assign({}, files, edBlobs);
     st.tab = dr.tab || st.tab;
     st.blockCancel = false; closeEditor();
     st.draftHold = false;
     render();
     setDirty(!!dr.dirty);
-    if (dr.editor) reopenEditor(dr.editor);
+    if (dr.editor) reopenEditor(dr.editor, edBlobs);
     saveLocalDraft();
     toast(missing ? 'Entwurf geladen, aber ' + missing + ' Bild(er) fehlen. Bitte prüfen.' : 'Entwurf geladen. Du machst dort weiter, wo du aufgehört hast.', missing ? 'err' : 'ok');
   }
   function findSection(id) {
     return [PORTFOLIO_HEAD, TESTI_HEAD, SUPPORT_SEC].concat(SECTIONS).filter(function (x) { return x.id === id; })[0];
   }
-  function reopenEditor(snap) {
+  function reopenEditor(snap, edBlobs) {
     var r = snap.ref;
     try {
       if (r.k === 'work') openWorkEditor(r.a);
@@ -1411,6 +1463,20 @@
       if (c.type === 'checkbox' || c.type === 'radio') c.checked = !!snap.vals[i]; else c.value = snap.vals[i];
       c.dispatchEvent(new Event('input', { bubbles: true }));
       c.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // Bilder im Formular zurückholen
+    (snap.imgs || []).forEach(function (saved, i) {
+      var l = st.edImgs[i];
+      if (!l) return;
+      var next = [];
+      saved.forEach(function (x) {
+        if (x.key) {
+          var b = (edBlobs || {})['editor/' + x.key];
+          if (b) next.push({ file: x.file, blob: b, url: URL.createObjectURL(b) });
+        } else if (x.url) next.push({ file: x.file, blob: null, url: x.url });
+      });
+      l.items.length = 0; Array.prototype.push.apply(l.items, next);
+      l.redraw();
     });
   }
 
@@ -1465,13 +1531,25 @@
 
   /* ------------------------------ Start ------------------------------ */
   document.querySelectorAll('.a-tabs button').forEach(function (b) {
-    b.addEventListener('click', function () { st.tab = b.dataset.tab; render(); scheduleDraftSave(); });
+    b.addEventListener('click', function () { st.tab = b.dataset.tab; render(); scheduleDraftSave(); setMenu(false); });
   });
+  // Handy: Burger-Menü für Tabs und Konto-Links
+  function setMenu(open) {
+    $('a-bar').classList.toggle('menu-open', open);
+    $('a-burger').setAttribute('aria-expanded', String(open));
+    $('a-burger').setAttribute('aria-label', open ? 'Menü schliessen' : 'Menü öffnen');
+  }
+  $('a-burger').addEventListener('click', function () { setMenu(!$('a-bar').classList.contains('menu-open')); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('a-bar').classList.contains('menu-open')) setMenu(false); });
   // Entwurf: Tippen im Editor, Schliessen des Editors, Verlassen der Seite
   $('editor').addEventListener('input', scheduleDraftSave);
   $('editor').addEventListener('change', scheduleDraftSave);
   $('editor').addEventListener('cancel', function (e) { if (st.blockCancel) e.preventDefault(); });
-  $('editor').addEventListener('close', function () { st.editorRef = null; st.editorInit = null; scheduleDraftSave(); });
+  $('editor').addEventListener('close', function () {
+    // Das close-Ereignis kommt verzögert: ist schon wieder ein Formular offen, nichts zurücksetzen
+    if ($('editor').open) return;
+    st.editorRef = null; st.editorInit = null; st.edImgs = []; scheduleDraftSave();
+  });
   window.addEventListener('pagehide', function () { clearTimeout(draftTimer); saveLocalDraft(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { clearTimeout(draftTimer); saveLocalDraft(); } });
   $('draft-save').addEventListener('click', saveRemoteDraft);
