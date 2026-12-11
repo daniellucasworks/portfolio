@@ -179,7 +179,8 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/DeotrPtipdf/?img_index=1",
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Classic-Spidey-pose---Ref.Drawing-1399119602?file=1"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "charakter-03",
@@ -200,7 +201,8 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/DWrXSJZihYM/",
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/My-OC---Hitaro-since-2014-till-now-(2026)-1400625117"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "charakter-04",
@@ -221,7 +223,8 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/stories/highlights/18206164177330559/",
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/My-OC---Hitaro-since-2014-till-now-(2026)-1400625117?file=2"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "branding-01",
@@ -241,7 +244,8 @@ window.CONTENT = {
       "links": {
         "behance": "https://www.behance.net/gallery/256918037/Carte-de-visite-ID-visuelle-Mme-Afonso-M-Ostopathe"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "branding-02",
@@ -261,7 +265,8 @@ window.CONTENT = {
         "en": "Potential business card for my family's construction company. There are currently 2 versions. (Project still ongoing)"
       },
       "links": {},
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "poster-01",
@@ -281,7 +286,8 @@ window.CONTENT = {
       "links": {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/260730-Shoto-1390034333"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "poster-02",
@@ -302,7 +308,8 @@ window.CONTENT = {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Prideful-Fern---Frieren-Fanart-1391503875",
         "artstation": "https://www.artstation.com/daniellucas8"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "gerahmte-01",
@@ -322,7 +329,8 @@ window.CONTENT = {
         "en": "Hand-painted UV artwork of Goku as a Super Saiyan, created during a workshop I attended with my wife, organized by Social Club. Under blacklight, the piece reveals its full vibrancy and brings his golden aura to life."
       },
       "links": {},
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "gerahmte-02",
@@ -348,7 +356,8 @@ window.CONTENT = {
       "links": {
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Dragon-Ball-Super-Manga-Cover-1411427332"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "gerahmte-03",
@@ -369,7 +378,8 @@ window.CONTENT = {
         "en": "A birthday gift for the younger brother who wanted a Super Saiyan 3 Goku Black Rosé. This picture was drawn on A4 paper with alcohol markers."
       },
       "links": {},
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "gerahmte-04",
@@ -395,7 +405,8 @@ window.CONTENT = {
         "instagram": "https://www.instagram.com/p/DffFs3dCk0B/?img_index=1",
         "deviantart": "https://www.deviantart.com/daniellucasworks/art/Christmas-Stitch-Stainedglass-effect--dryart-1407768271"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "gerahmte-05",
@@ -423,7 +434,8 @@ window.CONTENT = {
       "links": {
         "instagram": "https://www.instagram.com/p/DUMOyyQimRT/?img_index=1"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "gerahmte-06",
@@ -444,7 +456,8 @@ window.CONTENT = {
         "en": "When my wife decorated the house beautifully for Christmas, I painted this cartoon-style Santa Claus. So that it could become part of the decorations. It was also turned into a greeting card (these pictures will follow)."
       },
       "links": {},
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "sticker-01",
@@ -466,7 +479,8 @@ window.CONTENT = {
       "links": {
         "instagram": "https://www.instagram.com/p/DVyhvdwivNF/"
       },
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     },
     {
       "id": "portrait-01",
@@ -486,7 +500,8 @@ window.CONTENT = {
         "en": "A heartfelt tribute: Hand-painted portrait of our late dogs in a 13 × 18 cm format."
       },
       "links": {},
-      "inquiry": true
+      "inquiry": true,
+      "noWatermark": true
     }
   ],
   "services": [
