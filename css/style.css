@@ -448,3 +448,14 @@ a.quote-source:hover { text-decoration: underline; }
 .quote-photos button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; width: 84px; aspect-ratio: 1; }
 .quote-photos img { width: 100%; height: 100%; object-fit: cover; }
 .price-note { display: block; margin-top: 6px; font-family: var(--font-text); font-size: 15px; line-height: 1.4; color: var(--gris); }
+
+/* Kennzeichnung der Werke: Eigene Kreation / Fan-Art / Kundenauftrag / Als Poster */
+.work-tags { position: absolute; left: 10px; top: 10px; right: 56px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5;
+  letter-spacing: .02em; background: rgba(13, 15, 20, .82); color: var(--blanc); backdrop-filter: blur(4px); }
+.tag-original { background: var(--orange); }
+.tag-fanart { background: rgba(43, 48, 59, .9); }
+.tag-client { background: rgba(220, 222, 229, .92); color: var(--noir); }
+.tag-sale { background: var(--blanc); color: var(--rouille); }
+.lb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.lb-origin-note { font-size: 14px; color: var(--gris); margin: 8px 0 0; }

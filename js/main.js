@@ -281,7 +281,8 @@
     if (manifest) {
       // Liste aus data/content.js: Reihenfolge, Zusatzbilder usw. stehen dort (Admin pflegt sie)
       works = CONTENT.works.map(function (c) {
-        var w = { id: c.id, cat: c.cat, url: 'images/portfolio/' + c.file, inquiry: c.inquiry !== false };
+        var w = { id: c.id, cat: c.cat, url: 'images/portfolio/' + c.file, inquiry: c.inquiry !== false,
+                  origin: c.origin || '', forSale: c.origin === 'original' && c.forSale === true };
         w.images = [w.url].concat((c.images || []).map(function (f) { return 'images/portfolio/' + f; }));
         w.extrasPromise = Promise.resolve(w.images);
         return w;
@@ -356,6 +357,11 @@
       w.badge.hidden = true;
       btn.appendChild(w.badge);
       if (w.images && w.images.length > 1) { w.badge.textContent = '1/' + w.images.length; w.badge.hidden = false; }
+      // Kennzeichnung: Eigene Kreation / Fan-Art / Kundenauftrag (+ "Als Poster erhältlich")
+      if (w.origin || w.forSale) {
+        w.tags = document.createElement('span'); w.tags.className = 'work-tags';
+        btn.appendChild(w.tags);
+      }
       btn.addEventListener('click', function () { openLightbox(w); });
       fig.appendChild(btn);
 
@@ -391,6 +397,19 @@
     works.forEach(loadExtras);        // Zusatzbilder suchen (für das "1/3"-Zeichen)
   }
 
+  // Kennzeichnungs-Schilder eines Werks (Raster + Grossansicht)
+  function fillWorkTags(box, w) {
+    box.textContent = '';
+    if (w.origin) {
+      var a = document.createElement('span'); a.className = 'tag tag-' + w.origin; a.textContent = t('origin.' + w.origin);
+      box.appendChild(a);
+    }
+    if (w.forSale) {
+      var b = document.createElement('span'); b.className = 'tag tag-sale'; b.textContent = t('origin.forsale');
+      box.appendChild(b);
+    }
+  }
+
   // Titel und Beschreibung eines Werks aus js/config.js (titles / descriptions)
   function captionFor(w)     { return pick(SITE.titles && SITE.titles[w.id]); }
   function descriptionFor(w) { return pick(SITE.descriptions && SITE.descriptions[w.id]); }
@@ -401,6 +420,7 @@
       b.textContent = b.dataset.filter === 'all' ? t('portfolio.all') : catLabel(b.dataset.filter);
     });
     works.forEach(function (w) {
+      if (w.tags) fillWorkTags(w.tags, w);
       var cap = captionFor(w);
       w.cap.textContent = cap;
       w.cap.hidden = !cap;
@@ -821,9 +841,18 @@
     document.getElementById('lb-links').hidden = !icons.children.length;
     document.getElementById('lb-links-label').textContent = t('lightbox.seeon');
 
-    // Knopf "Anfrage zu diesem Werk"
+    // Kennzeichnung + Hinweis (Fan-Art / Poster)
+    var tags = document.getElementById('lb-tags');
+    fillWorkTags(tags, w);
+    tags.hidden = !tags.children.length;
+    var note = document.getElementById('lb-origin-note');
+    var nk = w.forSale ? 'origin.note.forsale' : (w.origin === 'fanart' ? 'origin.note.fanart' : (w.origin === 'client' ? 'origin.note.client' : ''));
+    note.textContent = nk ? t(nk) : '';
+    note.hidden = !nk;
+
+    // Knopf "Anfrage zu diesem Werk" (bei Postern: "Als Poster anfragen")
     var inq = document.getElementById('lb-inquire');
-    inq.textContent = t('lightbox.inquire');
+    inq.textContent = t(w.forSale ? 'lightbox.inquire.poster' : 'lightbox.inquire');
     inq.hidden = w.inquiry === false;
   }
 
@@ -1021,9 +1050,10 @@
     document.getElementById('lb-inquire').addEventListener('click', function () {
       var w = openWork;
       var subject = w ? (captionFor(w) || catLabel(w.cat)) : '';
+      if (w && w.forSale) subject = t('origin.poster.subject').replace('{t}', subject);
       box.close();
       document.getElementById('contact').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      prefillInquiry(subject);
+      prefillInquiry(subject, w && w.forSale ? { formats: true } : null);   // Poster: Format A4/A3 wählbar
     });
     box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
 
