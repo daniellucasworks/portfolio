@@ -436,6 +436,28 @@
     });
     return out;
   }
+  // Wasserzeichen entfernen = Version von GitHub zurückholen, die VOR dem Wasserzeichen gespeichert war.
+  // Ältere Einträge (true) haben kein Datum: vor dem 11.12.2026 13:55 UTC gab es noch keine Wasserzeichen.
+  var WM_FIRST_DAY = '2026-12-11T13:55:12Z';
+  async function originalBeforeWatermark(key) {
+    var entry = st.content.watermarked[key];
+    if (entry && entry.upload) throw new Error('mit Wasserzeichen hochgeladen, auf GitHub gibt es keine Version ohne');
+    var cutoff = (entry && entry.at) || WM_FIRST_DAY;
+    var path = 'images/' + key;
+    var commits = await gh(repoPath('/commits?path=' + encPath(path) + '&sha=' + encodeURIComponent(st.branch) + '&per_page=50'));
+    commits = commits || [];
+    // Wurde die Datei seit dem Wasserzeichen mehr als einmal gespeichert (z. B. mit ⟳ ersetzt),
+    // wäre die alte Version ein anderes Bild -> lieber nichts tun.
+    var after = commits.filter(function (c) { return c.commit.committer.date >= cutoff; });
+    if (after.length > 1) throw new Error('wurde danach nochmal ersetzt, die alte Version wäre ein anderes Bild');
+    var before = commits.filter(function (c) { return c.commit.committer.date < cutoff; })[0];
+    if (!before) throw new Error('keine ältere Version ohne Wasserzeichen gefunden');
+    var f = await gh(repoPath('/contents/' + encPath(path) + '?ref=' + before.sha));
+    var b64 = f.content;
+    if (!b64) b64 = (await gh(repoPath('/git/blobs/' + f.sha))).content;
+    return b64ToBlob(b64, path);
+  }
+
   // Auswahl pro Foto: alle Bilder aller Werke, jedes mit eigenem Häkchen.
   // Bilder mit schon eingerechnetem Wasserzeichen werden angezeigt, lassen sich aber nicht mehr abwählen.
   function openWatermarkPicker() {
@@ -443,7 +465,7 @@
     var wm = st.content.watermarked, off = st.content.noWatermarkFiles;
     openEditor(function (d) {
       d.appendChild(el('h2', { text: 'Wasserzeichen auf bestehende Fotos' }));
-      d.appendChild(el('p', { class: 'a-hint', text: 'Jedes Foto hat ein eigenes Häkchen: angehakt = bekommt ein Wasserzeichen. Fotos und Mockups einfach abwählen. Deine Auswahl merkt sich der Admin.' }));
+      d.appendChild(el('p', { class: 'a-hint', text: 'Jedes Foto hat ein eigenes Häkchen: angehakt = bekommt ein Wasserzeichen. Fotos und Mockups einfach abwählen. Bei Fotos, die schon eins haben: Häkchen weg = Wasserzeichen entfernen (die Version von vorher wird von GitHub zurückgeholt). Deine Auswahl merkt sich der Admin.' }));
       var checks = [], seen = {};
       var list = el('div', { class: 'a-wm-works' });
       st.content.works.forEach(function (w) {
@@ -455,12 +477,18 @@
           var key = 'portfolio/' + f, done = !!wm[key];
           var c = el('input', { type: 'checkbox' });
           c.checked = done || !(off[key] || w.noWatermark);
-          c.disabled = done;
-          if (!done) { checks.push({ w: w, key: key, c: c }); mine.push(c); }
-          row.appendChild(el('label', { class: 'a-wm-item' + (done ? ' is-done' : '') }, [
+          var label = el('span', { text: ' ' + (done ? 'hat Wasserzeichen' : (i === 0 ? 'Titelbild' : 'Bild ' + (i + 1))) });
+          var item = el('label', { class: 'a-wm-item' + (done ? ' is-done' : '') }, [
             el('img', { src: thumbUrl('images/' + key), alt: '', loading: 'lazy' }),
-            el('span', {}, [c, ' ' + (done ? 'hat schon Wasserzeichen' : (i === 0 ? 'Titelbild' : 'Bild ' + (i + 1)))])
-          ]));
+            el('span', {}, [c, label])
+          ]);
+          if (done) c.addEventListener('change', function () {
+            label.textContent = c.checked ? ' hat Wasserzeichen' : ' Wasserzeichen entfernen';
+            item.classList.toggle('is-remove', !c.checked);
+          });
+          checks.push({ w: w, key: key, c: c, done: done });
+          if (!done) mine.push(c);   // "alle/keine" nur für Fotos ohne Wasserzeichen; Entfernen nur einzeln
+          row.appendChild(item);
         });
         var head = el('div', { class: 'a-wm-head' }, [el('strong', { text: lget(w.title, 'de') || w.id })]);
         if (mine.length > 1) {
@@ -471,8 +499,8 @@
       });
       if (!checks.length) d.appendChild(el('p', { class: 'a-note', text: 'Alle Fotos haben schon ein Wasserzeichen.' }));
       d.appendChild(el('div', { class: 'a-row' }, [
-        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle anhaken', onclick: function () { checks.forEach(function (x) { x.c.checked = true; }); } }),
-        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle abwählen', onclick: function () { checks.forEach(function (x) { x.c.checked = false; }); } })
+        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle neuen anhaken', onclick: function () { checks.forEach(function (x) { if (!x.done) x.c.checked = true; }); } }),
+        el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Alle neuen abwählen', onclick: function () { checks.forEach(function (x) { if (!x.done) x.c.checked = false; }); } })
       ]));
       d.appendChild(list);
       var actions = el('div', { class: 'a-actions' });
@@ -480,6 +508,7 @@
       actions.appendChild(el('button', { type: 'button', class: 'btn btn-outline btn-small', text: 'Abbrechen', onclick: closeEditor }));
       actions.appendChild(el('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'Auf angehakte Fotos anwenden', onclick: function (ev) {
         var byWork = {};
+        var removals = checks.filter(function (x) { return x.done && !x.c.checked; });
         checks.forEach(function (x) {
           if (x.c.checked) delete off[x.key]; else off[x.key] = true;
           var id = x.w.id; byWork[id] = byWork[id] || { w: x.w, any: false };
@@ -488,15 +517,38 @@
         // Werk-Häkchen (für neue Bilder) anpassen: alles abgewählt = Werk ohne Wasserzeichen
         Object.keys(byWork).forEach(function (id) { if (byWork[id].any) delete byWork[id].w.noWatermark; else byWork[id].w.noWatermark = true; });
         setDirty(true);
-        applyWatermarkToExisting(ev.currentTarget);
+        var btn = ev.currentTarget;
+        (async function () {
+          if (removals.length) await removeWatermarks(removals, btn);
+          applyWatermarkToExisting(btn);
+        })();
       } }));
       d.appendChild(actions);
     });
   }
 
+  async function removeWatermarks(items, btn) {
+    if (!confirm('Bei ' + items.length + ' Foto(s) das Wasserzeichen entfernen? Dafür wird die Version von vor dem Wasserzeichen von GitHub zurückgeholt.')) return;
+    btn.disabled = true;
+    var ok = 0, errs = [];
+    for (var i = 0; i < items.length; i++) {
+      btn.textContent = 'Entferne ' + (i + 1) + ' von ' + items.length + ' …';
+      var key = items[i].key, path = 'images/' + key;
+      try {
+        var blob = await originalBeforeWatermark(key);
+        queueFile(path, blob); st.urls[path] = URL.createObjectURL(blob);
+        delete st.content.watermarked[key];
+        ok++;
+      } catch (e) { errs.push(key.replace('portfolio/', '') + ': ' + e.message); delete st.content.noWatermarkFiles[key]; }
+    }
+    btn.disabled = false;
+    if (ok) toast(ok + ' Foto(s): Wasserzeichen entfernt (Version von vorher zurückgeholt).', 'ok');
+    if (errs.length) toast('Nicht möglich: ' + errs.join(' · ') + '. Lade das Original mit ⟳ im Werk neu hoch.', 'err');
+  }
+
   async function applyWatermarkToExisting(btn) {
     var list = filesWithoutWatermark();
-    if (!list.length) { closeEditor(); render(); toast('Gespeichert: Die abgewählten Fotos bekommen kein Wasserzeichen.', 'ok'); return; }
+    if (!list.length) { closeEditor(); render(); toast('Gespeichert. Mit „Veröffentlichen“ geht es online.', 'ok'); return; }
     if (!confirm('Das Wasserzeichen wird fest in ' + list.length + ' Bild(er) gerechnet und lässt sich danach nicht mehr entfernen. Bewahre deine Originale auf dem PC auf. Fortfahren?')) return;
     btn.disabled = true;
     var done = 0, failed = 0;
@@ -507,7 +559,7 @@
         var src = st.newFiles[path] || await (await fetch(path + '?v=' + Date.now(), { cache: 'no-store' })).blob();
         var blob = await processImage(src, true);
         queueFile(path, blob); st.urls[path] = URL.createObjectURL(blob);
-        st.content.watermarked['portfolio/' + list[i]] = true;
+        st.content.watermarked['portfolio/' + list[i]] = { at: new Date().toISOString() };   // Zeitpunkt: davor liegt das Original auf GitHub
         done++;
       } catch (e) { failed++; }
     }
@@ -1317,7 +1369,7 @@
       }
       if (im.blob) {
         queueFile('images/portfolio/' + im.file, im.blob);
-        if (im.wm) st.content.watermarked['portfolio/' + im.file] = true; else delete st.content.watermarked['portfolio/' + im.file];
+        if (im.wm) st.content.watermarked['portfolio/' + im.file] = { at: new Date().toISOString(), upload: true }; else delete st.content.watermarked['portfolio/' + im.file];
       }
     });
     // entfernte Bilder löschen
