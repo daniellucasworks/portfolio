@@ -129,9 +129,10 @@ window.CONTENT = {
       "cat": "charakter",
       "file": "charakter-01.webp",
       "images": [
+        "charakter-01-4.webp",
+        "charakter-01.webp",
         "charakter-01-2.webp",
-        "charakter-01-3.webp",
-        "charakter-01-4.webp"
+        "charakter-01-5.webp"
       ],
       "title": {
         "de": "Hitaro – Triggered - T-Shirt Design",
