@@ -1493,11 +1493,13 @@
     var btn = $('publish-btn'); btn.disabled = true; btn.textContent = 'Veröffentliche …';
     try {
       // Wurde content.js inzwischen anderswo geändert?
-      var cur = await gh(repoPath('/contents/data/content.js?ref=' + encodeURIComponent(st.branch)));
-      if (cur.sha !== st.contentSha) throw new Error('Die Inhalte wurden zwischenzeitlich anderswo geändert (z. B. in VS Code). Bitte die Seite neu laden und deine Änderung nochmal machen.');
-
+      // Immer am genauen Stand (Commit) prüfen: die Abfrage "am Branch" kann kurz nach einem
+      // Veröffentlichen noch die alte Version aus einem Zwischenspeicher liefern.
       var ref = await gh(repoPath('/git/ref/heads/' + encodeURIComponent(st.branch)));
       var headSha = ref.object.sha;
+      var cur = await gh(repoPath('/contents/data/content.js?ref=' + headSha));
+      if (cur.sha !== st.contentSha) throw new Error('Die Inhalte wurden zwischenzeitlich anderswo geändert (z. B. an einem anderen Gerät). Deine Änderungen sind als Entwurf gesichert: Seite neu laden, „Weitermachen“ wählen und nochmal veröffentlichen.');
+
       var commit = await gh(repoPath('/git/commits/' + headSha));
       var tree = [];
 
@@ -1515,9 +1517,8 @@
         message: 'Admin: Inhalte aktualisiert', tree: newTree.sha, parents: [headSha] } });
       await gh(repoPath('/git/refs/heads/' + encodeURIComponent(st.branch)), { method: 'PATCH', body: { sha: nc.sha } });
 
-      // Zustand zurücksetzen
-      var f = await gh(repoPath('/contents/data/content.js?ref=' + encodeURIComponent(st.branch)));
-      st.contentSha = f.sha;
+      // Zustand zurücksetzen: die neue Version von content.js ist genau der Blob, den wir gerade geschrieben haben
+      st.contentSha = cb.sha;
       st.orig = clone(st.content); registerExisting(st.content);
       st.newFiles = {}; st.delFiles = {};
       setDirty(false); render();
